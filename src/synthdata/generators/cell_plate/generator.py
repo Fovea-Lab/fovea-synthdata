@@ -43,6 +43,23 @@ def _render_task(args: tuple[CellPlateDesign, WellSlot, int, SiteDefect | None])
 
 class CellPlateGenerator:
     name = "cell_plate"
+    title = "Cell Painting plate"
+    description = (
+        "Generate multichannel fluorescence fields with cell and nucleus masks, plate maps and known treatment effects."
+    )
+    tags = ("Microscopy", "Fluorescence", "Cells", "Nuclei", "Phenotyping")
+    thumbnail = "/gallery/cell_plate.png"
+    thumbnail_alt = (
+        "A five-channel fluorescence composite of synthetic cells, with blue nuclei and green and orange cytoplasm."
+    )
+    quick_settings = (
+        {"path": "base_cell.count.mean", "label": "Mean cells per site"},
+        {"path": "base_cell.nucleus.diameter.mean", "label": "Mean nucleus diameter (px)"},
+        {"path": "base_cell.body.diameter.mean", "label": "Mean cell diameter (px)"},
+        {"path": "image_effects.noise.gaussian_sd", "label": "Gaussian noise (SD)"},
+        {"path": "plate.sites_per_well", "label": "Sites per well"},
+        {"path": "seed", "label": "Random seed"},
+    )
     version = "0.1.0"
     Design = CellPlateDesign
     presets = staticmethod(bundled_designs)

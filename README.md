@@ -30,6 +30,16 @@ To test your own pipeline, pass it the TIFFs under `images/` and the well assign
 
 ## Choose a generator
 
+You can browse both generators in the web app. From this checkout, use Node.js 22.12+ and pnpm 10 to build the UI, then start FastAPI with the two generator extras installed.
+
+```sh
+pnpm --dir web install --frozen-lockfile
+pnpm --dir web run build
+uv run --extra api --extra particle_plate --extra cell_plate synthdata-api
+```
+
+Open [the local catalog](http://127.0.0.1:8000/). Search for **counting** or **nuclei**, open a generator, and start with its **small** preset. For the particle experiment above, change **Large-condition diameter (px)** to **24**, render a preview, select **tiff**, and generate the dataset. The run panel lets you check recovery and download individual files, including the manifest and masks.
+
 | Generator | What it tests | Data written |
 | --- | --- | --- |
 | [Particle plate](https://github.com/Fovea-Lab/fovea-synthdata/blob/main/docs/generators/particle-plate.md) | Counting, segmentation, size, orientation, clustering and aggregation QC in one channel | TIFF or OME-Zarr images, instance masks and particle, image, well and QC tables |

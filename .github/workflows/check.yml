@@ -29,6 +29,16 @@ jobs:
       - uses: astral-sh/setup-uv@94527f2e458b27549849d47d273a16bec83a01e9 # v7
         with:
           python-version: '3.12'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm install --global pnpm@10.33.2
+      - name: Build the generator catalog
+        working-directory: web
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run build
       - name: Build source and wheel distributions
         run: uv build
       - name: Install and exercise the wheel outside the checkout
@@ -43,6 +53,14 @@ jobs:
           uv pip install --python wheel-env/bin/python "${wheel[0]}[particle_plate,cell_plate,api,mcp]"
           uv pip check --python wheel-env/bin/python
           wheel-env/bin/python -I "$GITHUB_WORKSPACE/tests/installed_release.py"
+      - name: Exercise the catalog in Chromium
+        working-directory: web
+        env:
+          SYNTHDATA_API_EXECUTABLE: ${{ runner.temp }}/wheel-env/bin/synthdata-api
+          SYNTHDATA_OUTPUT_DIR: ${{ runner.temp }}/browser-runs
+        run: |
+          pnpm exec playwright install --with-deps chromium
+          pnpm test
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: distributions

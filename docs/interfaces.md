@@ -36,7 +36,11 @@ print(sdk.check("python-data").passed)
 
 Each output directory belongs to one dataset. Generation writes the manifest last and refuses a nonempty output directory by default. The manifest records file hashes, seed, writer and generator version. Use it to compare results across interfaces with identical designs and software versions.
 
-## HTTP
+## Browser catalog and HTTP
+
+FastAPI serves the React catalog at `/` and the interactive API reference at `/docs`. The browser reads searchable titles, descriptions, and topics from `GET /catalog`. Opening a card loads its presets, quick settings, writer list, and supported operations from `GET /generators/{name}`. The same design goes to the preview, validation, and generation endpoints below.
+
+From a development checkout, run `pnpm --dir web install --frozen-lockfile` followed by `pnpm --dir web run build` **before starting** `synthdata-api`. Release builds include the compiled UI in the wheel. For frontend development, start FastAPI and run `pnpm --dir web dev` in a second terminal. The Vite dev server proxies API requests to `http://127.0.0.1:8000`. Set `SYNTHDATA_API_URL` when the API uses a different address.
 
 ```sh
 python -m pip install 'fovea-synthdata[particle_plate,cell_plate,api]'

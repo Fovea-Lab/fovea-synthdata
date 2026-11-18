@@ -33,6 +33,8 @@ uv run pytest -q -m slow
 4. Supply a known-answer test. Render the small preset twice and compare the output checksums, read back the advertised formats, and assert at least one measurable result against ground truth. Exercise `synthdata describe`, preset export and generation through the installed CLI. If the generator implements a recoverability check, exercise that operation and its failure result as well.
 5. Add a catalog page with an example field, its mask or other truth artifact, the matching identifier, and a measured result. Link the page from the README. Include settings, default output format and any feature the reference pipeline leaves unmeasured.
 
+The browser reads the Python registry. On the generator class, set `title`, `description`, and searchable `tags`. To show a real output image, put it in `web/public/gallery/` and set `thumbnail` to its `/gallery/...` URL and `thumbnail_alt` to a description of the field. To expose a numeric control, add its dotted design `path` and human-readable `label` to `quick_settings`. Every preset can also be edited as JSON. A newly registered generator with no display metadata appears under its name.
+
 ## Submit a pull request
 
 Describe the pipeline case the change covers and link the issue if one exists. Include the short command that reproduces the result, the checks you ran and one expected value with its units. For changes to an existing renderer, call out any change to seeded images, exported columns, labels or file paths so users can assess the effect on their fixtures.

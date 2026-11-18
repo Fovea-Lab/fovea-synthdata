@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, TypedDict
 
 import yaml
 from pydantic import BaseModel
@@ -23,6 +23,32 @@ if TYPE_CHECKING:
 def list_generators() -> list[str]:
     """Return the names of the available generators."""
     return registry.names()
+
+
+class GeneratorSummary(TypedDict):
+    name: str
+    title: str
+    description: str
+    tags: list[str]
+    thumbnail: str | None
+    thumbnail_alt: str | None
+
+
+def _summary(gen: Any) -> GeneratorSummary:
+    # Display fields are optional on programmatically registered generators.
+    return {
+        "name": gen.name,
+        "title": getattr(gen, "title", gen.name.replace("_", " ").capitalize()),
+        "description": getattr(gen, "description", ""),
+        "tags": list(getattr(gen, "tags", ())),
+        "thumbnail": getattr(gen, "thumbnail", None),
+        "thumbnail_alt": getattr(gen, "thumbnail_alt", None),
+    }
+
+
+def catalog() -> list[GeneratorSummary]:
+    """Return searchable display metadata for each registered generator."""
+    return [_summary(registry.get(name)) for name in list_generators()]
 
 
 def _preset_paths(generator: str) -> dict[str, Path]:
@@ -45,9 +71,10 @@ def describe_generator(name: str) -> dict[str, Any]:
     if hasattr(gen, "report_inputs"):
         capabilities.append("report")
     return {
-        "name": gen.name,
+        **_summary(gen),
         "version": gen.version,
         "presets": list_presets(name),
+        "quick_settings": [dict(field) for field in getattr(gen, "quick_settings", ())],
         "writers": sorted(gen.writers),
         "default_writer": gen.default_writer,
         "capabilities": capabilities,

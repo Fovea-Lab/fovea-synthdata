@@ -39,8 +39,14 @@ synthdata-mcp = "synthdata.mcp_server:main"
 requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
+[tool.hatch.build]
+# Release builds compile the React application before building the sdist and wheel.
+artifacts = ["/web/dist/**"]
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/synthdata"]
+only-include = ["src/synthdata", "web/dist"]
+sources = {"web/dist" = "synthdata/web_dist"}
 
 [dependency-groups]
 dev = ["pytest>=8", "httpx>=0.27", "jsonschema>=4.18"]

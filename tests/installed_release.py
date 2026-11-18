@@ -106,6 +106,22 @@ async def wait_for_run(get_status):
             await asyncio.sleep(0.1)
 
 
+async def verify_web_bundle(http):
+    page = (await http.get("/")).raise_for_status()
+    assert page.headers["content-type"].startswith("text/html")
+    assets = re.findall(r'(?:src|href)="(/assets/[^"]+)"', page.text)
+    assert any(path.endswith(".js") for path in assets)
+    assert any(path.endswith(".css") for path in assets)
+    for path in assets:
+        assert (await http.get(path)).raise_for_status().content
+    catalog = (await http.get("/catalog")).raise_for_status().json()
+    assert {row["name"] for row in catalog} >= {"cell_plate", "particle_plate"}
+    for row in catalog:
+        if row["thumbnail"]:
+            thumbnail = (await http.get(row["thumbnail"])).raise_for_status()
+            assert thumbnail.headers["content-type"].startswith("image/")
+
+
 async def exercise(name, root, http, session):
     key = f"{name}/small"
     design_file = root / f"{name}.yaml"
@@ -169,6 +185,7 @@ async def main():
                                        env={"SYNTHDATA_OUTPUT_DIR": str(root / "mcp")})
         with serve_http(root) as url:
             async with httpx.AsyncClient(base_url=url, timeout=90, trust_env=False) as http:
+                await verify_web_bundle(http)
                 async with stdio_client(server) as (read, write), ClientSession(read, write) as session:
                     async with asyncio.timeout(300):
                         await session.initialize()

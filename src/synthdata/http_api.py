@@ -9,7 +9,8 @@ from typing import Any, Literal
 
 import uvicorn
 from fastapi import FastAPI, Request, Response
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict
 
 from synthdata import __version__, sdk
@@ -32,6 +33,13 @@ class Job(BaseModel):
     error: str | None = None
 
 
+def _web_directory() -> Path:
+    package = Path(__file__).resolve().parent
+    if package.parent.name == "src" and (package.parent.parent / "web/package.json").is_file():
+        return package.parent.parent / "web/dist"
+    return package / "web_dist"
+
+
 def create_app(root: Path | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -52,6 +60,11 @@ def create_app(root: Path | None = None) -> FastAPI:
     for error, code in ((KeyError, 404), (ValueError, 422), (ImportError, 503),
                         (RunNotReady, 409), (QueueFull, 429)):
         app.add_exception_handler(error, error_handler(code))
+
+    @app.get("/catalog")
+    def catalog() -> list[sdk.GeneratorSummary]:
+        """List the searchable catalog without loading preset files or settings schemas."""
+        return sdk.catalog()
 
     @app.get("/generators")
     def generators() -> list[str]:
@@ -98,6 +111,29 @@ def create_app(root: Path | None = None) -> FastAPI:
         """Download one of the files listed in the run's status."""
         file = request.app.state.runs.artifact(run_id, path)
         return FileResponse(file, filename=file.name)
+
+    web = _web_directory()
+    if (web / "index.html").is_file():
+        app.mount("/assets", StaticFiles(directory=web / "assets"), name="web-assets")
+        app.mount("/gallery", StaticFiles(directory=web / "gallery"), name="web-gallery")
+
+        @app.get("/", include_in_schema=False)
+        def index() -> FileResponse:
+            return FileResponse(web / "index.html", headers={"Cache-Control": "no-cache"})
+
+        @app.get("/fovea.svg", include_in_schema=False)
+        def favicon() -> FileResponse:
+            return FileResponse(web / "fovea.svg")
+    else:
+        @app.get("/", include_in_schema=False)
+        def build_instructions() -> HTMLResponse:
+            return HTMLResponse(
+                "<title>Fovea Lab Synthetic Data</title><h1>Fovea Lab Synthetic Data</h1>"
+                "<p>This installation is missing the web build. From a source checkout, run "
+                "<code>pnpm --dir web install --frozen-lockfile</code> and <code>pnpm --dir web build</code>, "
+                "then restart the API.</p><p><a href='/docs'>Open the HTTP API docs</a></p>",
+                status_code=503,
+            )
 
     return app
 
