@@ -26,11 +26,17 @@ class GenerationRequest(DesignRequest):
     writer: str | None = None
 
 
+class RunProgress(BaseModel):
+    completed: int
+    total: int
+
+
 class Job(BaseModel):
     id: str
-    status: Literal["queued", "running", "failed", "succeeded"]
+    status: Literal["queued", "running", "pausing", "paused", "cancelling", "cancelled", "failed", "succeeded"]
     artifacts: list[str] | None = None
     error: str | None = None
+    progress: RunProgress | None = None
 
 
 def _web_directory() -> Path:
@@ -100,6 +106,21 @@ def create_app(root: Path | None = None) -> FastAPI:
     def run_status(run_id: str, request: Request) -> dict:
         """Return the generation status and the available files on success."""
         return request.app.state.runs.status(run_id)
+
+    @app.post("/runs/{run_id}/pause", response_model=Job, response_model_exclude_none=True)
+    def pause_run(run_id: str, request: Request) -> dict:
+        """Pause a queued run or request a pause at the worker's next checkpoint."""
+        return request.app.state.runs.control(run_id, "pause")
+
+    @app.post("/runs/{run_id}/resume", response_model=Job, response_model_exclude_none=True)
+    def resume_run(run_id: str, request: Request) -> dict:
+        """Continue generation with the original settings and run ID."""
+        return request.app.state.runs.control(run_id, "resume")
+
+    @app.post("/runs/{run_id}/cancel", response_model=Job, response_model_exclude_none=True)
+    def cancel_run(run_id: str, request: Request) -> dict:
+        """Stop a queued run or request cancellation of an active run."""
+        return request.app.state.runs.control(run_id, "cancel")
 
     @app.post("/runs/{run_id}/check")
     def check_dataset(run_id: str, request: Request) -> dict:

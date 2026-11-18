@@ -18,11 +18,17 @@ export interface GeneratorDetail extends GeneratorSummary {
 }
 
 export type Design = Record<string, unknown>
+export type RunAction = 'pause' | 'resume' | 'cancel'
 export interface Run {
   id: string
-  status: 'queued' | 'running' | 'failed' | 'succeeded'
+  status: 'queued' | 'running' | 'pausing' | 'paused' | 'cancelling' | 'cancelled' | 'failed' | 'succeeded'
+  progress?: { completed: number; total: number }
   artifacts?: string[]
   error?: string
+}
+
+export class ApiError extends Error {
+  constructor(readonly status: number, message: string) { super(message) }
 }
 
 async function request(path: string, init?: RequestInit) {
@@ -31,7 +37,7 @@ async function request(path: string, init?: RequestInit) {
     const body = await response.json().catch(() => null)
     const detail = body?.detail
     const message = Array.isArray(detail) ? detail.map(item => item.msg).join(', ') : detail
-    throw new Error(typeof message === 'string' ? message : `Request failed (HTTP ${response.status}).`)
+    throw new ApiError(response.status, typeof message === 'string' ? message : `Request failed (HTTP ${response.status}).`)
   }
   return response
 }
@@ -57,6 +63,7 @@ export const validateDesign = (design: Design) => json<unknown>('/validate', pos
 export const previewDesign = async (design: Design) => (await request('/preview', post({ design }))).blob()
 export const startRun = (design: Design, writer: string) => json<Run>('/runs', post({ design, writer }))
 export const getRun = (id: string, signal?: AbortSignal) => json<Run>(`/runs/${encodeURIComponent(id)}`, { signal })
+export const controlRun = (id: string, action: RunAction) => json<Run>(`/runs/${encodeURIComponent(id)}/${action}`, { method: 'POST' })
 export const checkRun = (id: string) => json<Record<string, unknown>>(`/runs/${encodeURIComponent(id)}/check`, { method: 'POST' })
 export const artifactUrl = (id: string, path: string) =>
   `/runs/${encodeURIComponent(id)}/artifacts/${path.split('/').map(encodeURIComponent).join('/')}`

@@ -36,6 +36,17 @@ function Editor({ generator, preset, writer, onWriterChange, onSubmit, pendingRu
   const invalid = parsed.error || (design?.generator !== generator.name ? `The design must select ${generator.name}.` : '')
   const can = (capability: string) => generator.capabilities.includes(capability)
 
+  function saveDesign() {
+    const url = URL.createObjectURL(new Blob([draft, '\n'], { type: 'application/json' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `${generator.name}-design.json`
+    document.body.append(link)
+    link.click()
+    link.remove()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+
   useEffect(() => () => { revision.current += 1 }, [])
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview) }, [preview])
 
@@ -89,9 +100,11 @@ function Editor({ generator, preset, writer, onWriterChange, onSubmit, pendingRu
           <select value={writer} onChange={event => onWriterChange(event.target.value)}>{generator.writers.map(format => <option key={format}>{format}</option>)}</select>
         </label>
         <div className="studio-actions">
+          <button type="button" className="studio-btn" disabled={!!invalid} onClick={saveDesign}>Save design</button>
           {can('generate') && <button type="button" className="studio-btn studio-btn-primary" disabled={!!invalid || !!activity || pendingRun || !writer} onClick={() => runAction('generate')}>
-            {pendingRun ? 'Generating dataset…' : 'Generate dataset'}
+            Generate dataset
           </button>}
+          {pendingRun && <button type="button" className="studio-text-button" onClick={() => document.getElementById('dataset-run')?.focus()}>View run controls</button>}
           {can('validate') && <button type="button" className="studio-btn" disabled={!!invalid || !!activity} onClick={() => runAction('validate')}>
             {activity === 'validating' ? 'Validating…' : 'Validate design'}
           </button>}
@@ -149,6 +162,13 @@ function GeneratorWorkspace({ generator }: { generator: GeneratorDetail }) {
   const [id, setId] = useState(() => recallRun(generator.name))
   const [pending, setPending] = useState(Boolean(id))
   const pendingRequest = useRef(false)
+  const newRun = useRef<string | null>(null)
+  useEffect(() => {
+    if (id && newRun.current === id) {
+      document.getElementById('dataset-run')?.focus()
+      newRun.current = null
+    }
+  }, [id])
 
   async function submit(design: Design, format: string) {
     if (pendingRequest.current || pending) return
@@ -157,6 +177,7 @@ function GeneratorWorkspace({ generator }: { generator: GeneratorDetail }) {
     try {
       const run = await startRun(design, format)
       rememberRun(generator.name, run.id)
+      newRun.current = run.id
       setId(run.id)
     } catch (error) {
       setPending(false)

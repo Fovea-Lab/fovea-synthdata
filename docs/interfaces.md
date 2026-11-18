@@ -61,7 +61,7 @@ while true; do
   state=$(curl -fsS "$api/runs/$id")
   case "$(echo "$state" | jq -r .status)" in
     succeeded) break ;;
-    failed) echo "$state" | jq -r .error >&2; exit 1 ;;
+    failed|cancelled) echo "$state" | jq -r '.error // .status' >&2; exit 1 ;;
     *) sleep 1 ;;
   esac
 done
@@ -70,6 +70,20 @@ curl -fsS -X POST "$api/runs/$id/check" | jq .passed
 ```
 
 The status response lists relative artifact paths. Append a listed path to `/runs/{id}/artifacts/` to download that file. A completed check adds its reports to the artifact list. Generation returns HTTP 202 with a run ID. Invalid settings return 422, unfinished datasets return 409, and a busy queue returns 429.
+
+**Save design** in the browser downloads your current settings. **Render preview** produces a PNG you can download. **Generate dataset** starts a background run that continues when you leave the page.
+
+Use **Pause**, **Resume**, or **Cancel** in the run panel. The same controls are available over HTTP.
+
+```sh
+curl -fsS -X POST "$api/runs/$id/pause"
+curl -fsS "$api/runs/$id" | jq .status
+curl -fsS -X POST "$api/runs/$id/resume"
+# To stop this run and discard its partial dataset:
+curl -fsS -X POST "$api/runs/$id/cancel"
+```
+
+The built-in generators check for requests between imaging sites and before publishing the finished dataset. An in-progress site or final file write can take time. Poll until `paused` or `cancelled` to confirm the worker has stopped. Resuming a paused run continues with the original run ID and seed. Cancelling discards partial output. A running job that you pause holds its worker until you resume or cancel it. Keep the server running to resume a paused job.
 
 ## MCP over stdio
 
@@ -95,7 +109,7 @@ Try this request in the connected client:
 | Discover generators and settings | `list_generators`, `describe_generator` |
 | Load and check editable settings | `get_preset`, `validate_design` |
 | Preview without generating a dataset | `preview_design` |
-| Start and follow a dataset | `generate_dataset`, `get_run` |
+| Start, follow, pause, resume, or cancel a run | `generate_dataset`, `get_run`, `control_run` |
 | Check or retrieve the result | `check_dataset`, `get_artifact` |
 
 Use the ID returned by `generate_dataset` for the remaining calls. `get_run` pages artifact names, and `get_artifact` returns a local file URI and base64 bytes. Pass its `next_offset` back to retrieve the rest of a large file.

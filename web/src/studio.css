@@ -77,6 +77,9 @@
 .studio-graph .react-flow__node small { margin-bottom: 2px; font: 10px/1.25 ui-monospace, monospace; color: #585b50; }
 .studio-graph .react-flow__node strong { font-size: 13px; font-weight: 600; }
 .studio-run { margin-top: 18px; }
+.studio-run-progress { display: flex; align-items: center; flex-wrap: wrap; gap: .7rem; }
+.studio-run-progress progress { accent-color: #a63c17; }
+.studio-status[data-status="paused"], .studio-status[data-status="pausing"] { background: #fff0d9; color: #6c4311; }
 .studio-run-id { color: var(--studio-muted); font: .81rem/1.5 ui-monospace, monospace; overflow-wrap: anywhere; }
 .studio .studio-run-id { margin: .65rem 0 0; }
 .studio-status { padding: .35rem .65rem; background: #eeeee4; border-radius: 4px; }

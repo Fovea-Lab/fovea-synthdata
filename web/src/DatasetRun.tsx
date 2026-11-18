@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react'
-import { artifactUrl, checkRun, getRun, type Run } from './api'
+import { ApiError, artifactUrl, checkRun, controlRun, getRun, type Run, type RunAction } from './api'
 
 const batchSize = 24
+
+function activeRun(run: Run) {
+  return !['succeeded', 'failed', 'cancelled'].includes(run.status)
+}
 
 export function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : String(error)
@@ -54,8 +58,12 @@ export function DatasetRun({ id, checkable, onPending }: {
   const [checkError, setCheckError] = useState('')
   const [report, setReport] = useState<Record<string, unknown> | null>(null)
   const [checking, setChecking] = useState(false)
+  const [action, setAction] = useState<RunAction | null>(null)
+  const [controlError, setControlError] = useState('')
+  const [confirmCancel, setConfirmCancel] = useState(false)
 
   useEffect(() => {
+    if (action) return
     const controller = new AbortController()
     let timer: ReturnType<typeof setTimeout>
     async function poll() {
@@ -63,13 +71,15 @@ export function DatasetRun({ id, checkable, onPending }: {
         const latest = await getRun(id, controller.signal)
         if (controller.signal.aborted) return
         setRun(latest)
-        const active = latest.status === 'running' || latest.status === 'queued'
+        setPollError('')
+        const active = activeRun(latest)
         onPending(active)
         if (active) timer = setTimeout(poll, 1200)
       } catch (error) {
         if (!controller.signal.aborted) {
           setPollError(errorMessage(error))
-          onPending(false)
+          if (error instanceof ApiError && error.status === 404) onPending(false)
+          else timer = setTimeout(poll, 2000)
         }
       }
     }
@@ -78,7 +88,22 @@ export function DatasetRun({ id, checkable, onPending }: {
       controller.abort()
       clearTimeout(timer)
     }
-  }, [id, attempt, onPending])
+  }, [id, attempt, onPending, action])
+
+  async function changeRun(requested: RunAction) {
+    setAction(requested)
+    setControlError('')
+    setConfirmCancel(false)
+    try {
+      const latest = await controlRun(id, requested)
+      setRun(latest)
+      onPending(activeRun(latest))
+    } catch (error) {
+      setControlError(errorMessage(error))
+    } finally {
+      setAction(null)
+    }
+  }
 
   function refreshStatus() {
     setPollError('')
@@ -98,10 +123,25 @@ export function DatasetRun({ id, checkable, onPending }: {
     }
   }
 
-  return <section className="studio-panel studio-run" aria-label="Dataset run">
+  return <section id="dataset-run" className="studio-panel studio-run" tabIndex={-1} aria-label="Dataset run">
     <div className="studio-panel-body">
       <div className="studio-card-title"><h2>Dataset run</h2><span className="studio-status" data-status={run?.status} role="status">{run?.status ?? 'Loading status'}</span></div>
       <p className="studio-run-id">Run <a href={`/runs/${encodeURIComponent(id)}`} target="_blank" rel="noreferrer">{id}</a></p>
+      {run && activeRun(run) && <>
+        {run.progress && <p className="studio-run-progress">
+          <progress aria-label="Sites generated" max={run.progress.total} value={run.progress.completed} />
+          {run.progress.completed} of {run.progress.total} sites generated
+        </p>}
+        <div className="studio-actions">
+          {(run.status === 'queued' || run.status === 'running') && <button className="studio-btn" type="button" disabled={!!action} onClick={() => changeRun('pause')}>Pause</button>}
+          {(run.status === 'paused' || run.status === 'pausing') && <button className="studio-btn" type="button" disabled={!!action} onClick={() => changeRun('resume')}>Resume</button>}
+          {run.status !== 'cancelling' && !confirmCancel && <button className="studio-btn" type="button" disabled={!!action} onClick={() => setConfirmCancel(true)}>Cancel</button>}
+          {confirmCancel && run.status !== 'cancelling' && <><span>Cancel and discard this unfinished dataset?</span>
+            <button className="studio-btn" type="button" onClick={() => changeRun('cancel')}>Confirm cancel</button>
+            <button className="studio-text-button" type="button" onClick={() => setConfirmCancel(false)}>Keep run</button></>}
+        </div>
+      </>}
+      {controlError && <p className="studio-notice" role="alert">{controlError}</p>}
       {pollError && <div className="studio-notice" role="alert">{pollError} <button className="studio-text-button" type="button" onClick={refreshStatus}>Retry status</button></div>}
       {run?.status === 'failed' && <p className="studio-notice" role="alert">{run.error || 'Generation failed.'}</p>}
       {run?.status === 'succeeded' && <>

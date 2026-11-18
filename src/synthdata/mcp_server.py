@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
-from typing import Any
+from typing import Any, Literal
 
 from mcp.server.fastmcp import FastMCP, Image
 
@@ -45,6 +45,12 @@ def create_server(service: RunService) -> FastMCP:
     def generate_dataset(design: dict[str, Any], writer: str | None = None) -> dict[str, Any]:
         """Queue a generation run. Poll get_run with the returned ID."""
         return service.submit(design, writer)
+
+    @server.tool()
+    def control_run(run_id: str, action: Literal["pause", "resume", "cancel"]) -> dict[str, Any]:
+        """Pause, resume, or cancel a generation run. Poll get_run to see when the worker stops."""
+        result = service.control(run_id, action)
+        return {"id": result["id"], "status": result["status"]}
 
     @server.tool()
     def get_run(run_id: str, offset: int = 0, limit: int = 100) -> dict[str, Any]:
