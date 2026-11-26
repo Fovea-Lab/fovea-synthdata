@@ -50,7 +50,7 @@ jobs:
           uv pip install --python wheel-env/bin/python "${wheel[0]}"
           wheel-env/bin/synthdata list
           wheel-env/bin/synthdata preset export particle_plate/small -o starter.yaml
-          uv pip install --python wheel-env/bin/python "${wheel[0]}[particle_plate,cell_plate,api,mcp]"
+          uv pip install --python wheel-env/bin/python "${wheel[0]}[particle_plate,cell_plate,particle_tracking,cell_lineage,api,mcp]"
           uv pip check --python wheel-env/bin/python
           wheel-env/bin/python -I "$GITHUB_WORKSPACE/tests/installed_release.py"
       - name: Exercise the catalog in Chromium

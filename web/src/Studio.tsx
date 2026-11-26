@@ -6,6 +6,35 @@ import './studio.css'
 
 const Workflow = lazy(() => import('./Workflow'))
 
+function TimeLapsePreview({ src, generator }: { src: string; generator: GeneratorDetail }) {
+  const [playing, setPlaying] = useState(() => !window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const [loaded, setLoaded] = useState(false)
+  const firstFrame = useRef<HTMLCanvasElement>(null)
+
+  function captureFirstFrame(image: HTMLImageElement) {
+    const canvas = firstFrame.current
+    if (!canvas) return
+    canvas.width = image.naturalWidth
+    canvas.height = image.naturalHeight
+    // Drawing an animated image on a canvas uses its default (first) frame.
+    canvas.getContext('2d')?.drawImage(image, 0, 0)
+    setLoaded(true)
+  }
+
+  return <figure className="studio-image rendered">
+    <img hidden={!playing} src={src} onLoad={event => captureFirstFrame(event.currentTarget)}
+      alt={`Generated time-lapse of the current ${generator.title} design`} />
+    <canvas hidden={playing} ref={firstFrame} role="img" aria-label={`First frame of the current ${generator.title} design`} />
+    <figcaption className="studio-playback">
+      <button type="button" disabled={!loaded} onClick={() => setPlaying(value => !value)}>
+        {playing ? 'Show first frame' : 'Play time-lapse'}
+      </button>
+      <a href={src} target="_blank" rel="noreferrer">View full size ↗</a>
+      <a href={src} download={`${generator.name}-preview.gif`}>Download preview GIF ↓</a>
+    </figcaption>
+  </figure>
+}
+
 function shortPreset(id: string) {
   return id.split('/').pop() ?? id
 }
@@ -35,6 +64,7 @@ function Editor({ generator, preset, writer, onWriterChange, onSubmit, pendingRu
   const design = parsed.design
   const invalid = parsed.error || (design?.generator !== generator.name ? `The design must select ${generator.name}.` : '')
   const can = (capability: string) => generator.capabilities.includes(capability)
+  const animated = can('animation')
 
   function saveDesign() {
     const url = URL.createObjectURL(new Blob([draft, '\n'], { type: 'application/json' }))
@@ -72,7 +102,7 @@ function Editor({ generator, preset, writer, onWriterChange, onSubmit, pendingRu
         if (revision.current === token) setValidated(true)
       } else {
         setActivity('previewing')
-        const image = await previewDesign(design)
+        const image = await previewDesign(design, animated)
         if (revision.current === token) {
           setPreview(URL.createObjectURL(image))
           setValidated(true)
@@ -115,16 +145,16 @@ function Editor({ generator, preset, writer, onWriterChange, onSubmit, pendingRu
         <div className="studio-panel-body">
           <div className="studio-card-title"><h2 id="preview-heading">Preview</h2>
             {can('preview') && <button type="button" className="studio-btn" disabled={!!invalid || !!activity} onClick={() => runAction('preview')}>
-              {activity === 'previewing' ? 'Rendering…' : 'Render preview'}
+              {activity === 'previewing' ? 'Rendering…' : animated ? 'Render time-lapse' : 'Render preview'}
             </button>}
           </div>
         </div>
-        <figure className={preview ? 'studio-image rendered' : 'studio-image'}>
+        {preview && animated ? <TimeLapsePreview key={preview} src={preview} generator={generator} /> : <figure className={preview ? 'studio-image rendered' : 'studio-image'}>
           {preview || generator.thumbnail
             ? <img src={preview ?? generator.thumbnail ?? ''} alt={preview ? `Generated preview of the current ${generator.title} design` : generator.thumbnail_alt || `Example output of ${generator.title}`} />
             : <div className="studio-placeholder">Render your design to see a preview.</div>}
           {(preview || generator.thumbnail) && <figcaption>{preview ? <a href={preview} download={`${generator.name}-preview.png`}>Download preview PNG ↓</a> : 'Example output · render to see your design'}</figcaption>}
-        </figure>
+        </figure>}
         <div className="studio-panel-body studio-flow-container">
           <details className="studio-details" onToggle={event => setShowFlow(event.currentTarget.open)}>
             <summary>Generation workflow</summary>
@@ -199,7 +229,7 @@ function GeneratorWorkspace({ generator }: { generator: GeneratorDetail }) {
       </label>}
     </div>
     <PresetEditor key={preset} generator={generator} preset={preset} writer={writer} onWriterChange={setWriter} onSubmit={submit} pendingRun={pending} />
-    {id && <DatasetRun key={id} id={id} checkable={generator.capabilities.includes('check')} onPending={setPending} />}
+    {id && <DatasetRun key={id} id={id} checkable={generator.capabilities.includes('check')} progressUnit={generator.capabilities.includes('animation') ? 'frames' : 'sites'} onPending={setPending} />}
   </section>
 }
 

@@ -1,4 +1,4 @@
-"""Run directly with a wheel installation including particle_plate, cell_plate, api and mcp."""
+"""Exercise the installed wheel with its four generator extras, API and MCP."""
 
 import asyncio
 import base64
@@ -36,6 +36,8 @@ def cli(*args):
 
 def edit_design(design):
     """Keep short, nonempty fields with the same distributions as the public presets."""
+    if design["generator"] in {"cell_lineage", "particle_tracking"}:
+        return  # Their small presets already generate short movies.
     design["plate"]["sites_per_well"] = 1
     if design["generator"] == "particle_plate":
         design["plate"]["format"] = {"rows": 2, "cols": 4}
@@ -115,7 +117,7 @@ async def verify_web_bundle(http):
     for path in assets:
         assert (await http.get(path)).raise_for_status().content
     catalog = (await http.get("/catalog")).raise_for_status().json()
-    assert {row["name"] for row in catalog} >= {"cell_plate", "particle_plate"}
+    assert {row["name"] for row in catalog} >= {"cell_plate", "particle_plate", "cell_lineage", "particle_tracking"}
     for row in catalog:
         if row["thumbnail"]:
             thumbnail = (await http.get(row["thumbnail"])).raise_for_status()
@@ -135,10 +137,12 @@ async def exercise(name, root, http, session):
 
     sdk_out, cli_out = root / f"{name}-sdk", root / f"{name}-cli"
     expected = sdk.generate(design, sdk_out, writer="tiff")
-    assert sdk.check(sdk_out).passed
     cli("generate", design_file, "-o", cli_out, "--writer", "tiff", "--workers", "1")
-    cli("check", cli_out)
-    assert json.loads((cli_out / "check/report.json").read_text())["passed"]
+    checkable = "check" in sdk.describe_generator(name)["capabilities"]
+    if checkable:
+        assert sdk.check(sdk_out).passed
+        cli("check", cli_out)
+        assert json.loads((cli_out / "check/report.json").read_text())["passed"]
 
     payload = {"design": design, "writer": "tiff"}
     reply = await http.post("/runs", json=payload)
@@ -152,8 +156,9 @@ async def exercise(name, root, http, session):
     http_run, mcp_run = await asyncio.gather(
         wait_for_run(http_status), wait_for_run(lambda: mcp_call(session, "get_run", run_id=mcp_id))
     )
-    assert (await http.post(f"{http_path}/check")).raise_for_status().json()["passed"]
-    assert (await mcp_call(session, "check_dataset", run_id=mcp_id))["passed"]
+    if checkable:
+        assert (await http.post(f"{http_path}/check")).raise_for_status().json()["passed"]
+        assert (await mcp_call(session, "check_dataset", run_id=mcp_id))["passed"]
 
     async def http_download(path):
         return (await http.get(f"{http_path}/artifacts/{path}")).raise_for_status().content
@@ -169,13 +174,20 @@ async def exercise(name, root, http, session):
         assert manifest["extra"] == expected.extra and manifest["files"] == expected.files
     tiffs = [path for path in expected.files if path.endswith(".tif")]
     assert any(path.startswith("images/") for path in tiffs)
-    assert any(path.startswith(("masks/", "truth/labels/")) for path in tiffs)
-    for path in [*tiffs, "design.yaml", "truth/images.parquet"]:
+    if name in {"cell_lineage", "particle_tracking"}:
+        truth = ["truth/tracks.csv", "acquisition.json"]
+        if name == "cell_lineage":
+            assert "truth/labels.tif" in tiffs
+            truth.append("truth/lineage.csv")
+    else:
+        assert any(path.startswith(("masks/", "truth/labels/")) for path in tiffs)
+        truth = ["truth/images.parquet"]
+    for path in [*tiffs, "design.yaml", *truth]:
         assert path in http_run["artifacts"] and path in mcp_run["artifacts"]
         downloads = await asyncio.gather(http_download(path), mcp_download(session, mcp_id, path))
         for data in [(sdk_out / path).read_bytes(), (cli_out / path).read_bytes(), *downloads]:
             assert hashlib.sha256(data).hexdigest() == expected.files[path], (name, path)
-    print(f"{name}: verified {len(tiffs)} TIFFs and four recoverability checks", flush=True)
+    print(f"{name}: verified {len(tiffs)} TIFFs and matching truth across four interfaces", flush=True)
 
 
 async def main():
@@ -189,7 +201,7 @@ async def main():
                 async with stdio_client(server) as (read, write), ClientSession(read, write) as session:
                     async with asyncio.timeout(300):
                         await session.initialize()
-                        for name in ("particle_plate", "cell_plate"):
+                        for name in ("particle_plate", "cell_plate", "particle_tracking", "cell_lineage"):
                             await exercise(name, root, http, session)
 
 

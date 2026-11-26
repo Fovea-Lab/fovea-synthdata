@@ -65,9 +65,13 @@
 .studio-preview .studio-panel-body:first-child { padding-bottom: 1rem; }
 .studio-image { background: #22251e; }
 .studio-image img { display: block; width: 100%; height: clamp(190px, 22vw, 320px); object-fit: cover; }
-.studio-image.rendered img { height: auto; max-height: 560px; object-fit: contain; }
+.studio-image.rendered img, .studio-image.rendered canvas { display: block; width: 100%; height: auto; max-height: 560px; object-fit: contain; }
+.studio-image.rendered [hidden] { display: none; }
 .studio-image figcaption { padding: .65rem 1rem; border-top: 1px solid #414339; font: .79rem/1.4 ui-monospace, monospace; color: #f1f1e9; }
 .studio-image figcaption a { text-underline-offset: 3px; }
+.studio-playback { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
+.studio-playback button { border: 1px solid #787d70; border-radius: 4px; padding: .4rem .65rem; color: inherit; background: transparent; font: inherit; }
+.studio-playback button:hover:enabled { background: #414638; }
 .studio-placeholder { display: grid; place-content: center; min-height: 150px; text-align: center; color: #f4f3ed; }
 .studio-details > summary { cursor: pointer; width: fit-content; font-weight: 600; font-size: .86rem; }
 .studio-details[open] > summary { margin-bottom: .75rem; }

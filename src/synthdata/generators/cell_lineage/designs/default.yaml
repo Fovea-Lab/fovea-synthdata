@@ -1,0 +1,9 @@
+generator: cell_lineage
+seed: 7
+frames: 36
+size_px: 192
+pixel_size_um: 0.125
+frame_interval_s: 300
+founders: 2
+generation_time_s: 3600
+noise_sd: 3

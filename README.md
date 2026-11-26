@@ -30,12 +30,12 @@ To test your own pipeline, pass it the TIFFs under `images/` and the well assign
 
 ## Choose a generator
 
-You can browse both generators in the web app. From this checkout, use Node.js 22.12+ and pnpm 10 to build the UI, then start FastAPI with the two generator extras installed.
+The catalog has two plate generators and two time-lapse generators. From this checkout, use Node.js 22.12+ and pnpm 10 to build the UI, then start FastAPI with the generator extras installed.
 
 ```sh
 pnpm --dir web install --frozen-lockfile
 pnpm --dir web run build
-uv run --extra api --extra particle_plate --extra cell_plate synthdata-api
+uv run --extra api --extra particle_plate --extra cell_plate --extra particle_tracking --extra cell_lineage synthdata-api
 ```
 
 Open [the local catalog](http://127.0.0.1:8000/). Search for **counting** or **nuclei**, open a generator, and start with its **small** preset. For the particle experiment above, change **Large-condition diameter (px)** to **24**, render a preview, select **tiff**, and generate the dataset. The run panel lets you check recovery and download individual files, including the manifest and masks.
@@ -44,6 +44,8 @@ Open [the local catalog](http://127.0.0.1:8000/). Search for **counting** or **n
 | --- | --- | --- |
 | [Particle plate](https://github.com/Fovea-Lab/fovea-synthdata/blob/main/docs/generators/particle-plate.md) | Counting, segmentation, size, orientation, clustering and aggregation QC in one channel | TIFF or OME-Zarr images, instance masks and particle, image, well and QC tables |
 | [Cell Painting plate](https://github.com/Fovea-Lab/fovea-synthdata/blob/main/docs/generators/cell-plate.md) | Multi-channel ingestion, nucleus-to-cell assignment, feature recovery and QC across compounds, doses and controls | Channel TIFFs, stacked TIFFs or OME-Zarr, paired cell and nucleus masks, acquisition metadata and truth tables |
+| [Particle tracking](docs/generators/particle-tracking.md) | Identity through binding, separation and reduced signal | Bright and dim TYX TIFF movies of identical paths, coordinates and binding partners |
+| [Cell lineage](docs/generators/cell-lineage.md) | Identity and parent–daughter assignment in a growing bacterial colony | Phase-contrast-style TYX TIFF, track-ID label stack, per-frame observations and lineage table |
 
 In the Cell Painting example, one field contains 16 cell bodies and 27 nuclei. The two mask panels color each nucleus by its parent cell, exposing what a one-nucleus-per-cell assumption would miss. [View the channels and masks](https://github.com/Fovea-Lab/fovea-synthdata/blob/main/docs/generators/cell-plate.md)
 

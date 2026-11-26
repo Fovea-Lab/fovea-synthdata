@@ -97,6 +97,11 @@ def create_app(root: Path | None = None) -> FastAPI:
         """Render a PNG contact sheet."""
         return Response(preview_png(payload.design), media_type="image/png")
 
+    @app.post("/preview/animation", response_class=Response, responses={200: {"content": {"image/gif": {}}}})
+    def preview_animation(payload: DesignRequest) -> Response:
+        """Render an animated GIF for a generator with the animation capability."""
+        return Response(sdk.preview_animation(payload.design), media_type="image/gif")
+
     @app.post("/runs", status_code=202, response_model=Job, response_model_exclude_none=True)
     def generate(payload: GenerationRequest, request: Request) -> dict:
         """Queue a dataset and return its run ID."""

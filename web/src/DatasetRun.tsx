@@ -49,8 +49,8 @@ function Files({ run }: { run: Run }) {
   </section>
 }
 
-export function DatasetRun({ id, checkable, onPending }: {
-  id: string; checkable: boolean; onPending: (pending: boolean) => void
+export function DatasetRun({ id, checkable, progressUnit, onPending }: {
+  id: string; checkable: boolean; progressUnit: 'frames' | 'sites'; onPending: (pending: boolean) => void
 }) {
   const [run, setRun] = useState<Run | null>(null)
   const [pollError, setPollError] = useState('')
@@ -129,8 +129,8 @@ export function DatasetRun({ id, checkable, onPending }: {
       <p className="studio-run-id">Run <a href={`/runs/${encodeURIComponent(id)}`} target="_blank" rel="noreferrer">{id}</a></p>
       {run && activeRun(run) && <>
         {run.progress && <p className="studio-run-progress">
-          <progress aria-label="Sites generated" max={run.progress.total} value={run.progress.completed} />
-          {run.progress.completed} of {run.progress.total} sites generated
+          <progress aria-label={`Generated ${progressUnit}`} max={run.progress.total} value={run.progress.completed} />
+          {run.progress.completed} of {run.progress.total} {progressUnit} generated
         </p>}
         <div className="studio-actions">
           {(run.status === 'queued' || run.status === 'running') && <button className="studio-btn" type="button" disabled={!!action} onClick={() => changeRun('pause')}>Pause</button>}

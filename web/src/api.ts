@@ -60,7 +60,8 @@ export function getPreset(name: string, preset: string, signal?: AbortSignal) {
 }
 
 export const validateDesign = (design: Design) => json<unknown>('/validate', post({ design }))
-export const previewDesign = async (design: Design) => (await request('/preview', post({ design }))).blob()
+export const previewDesign = async (design: Design, animated: boolean) =>
+  (await request(animated ? '/preview/animation' : '/preview', post({ design }))).blob()
 export const startRun = (design: Design, writer: string) => json<Run>('/runs', post({ design, writer }))
 export const getRun = (id: string, signal?: AbortSignal) => json<Run>(`/runs/${encodeURIComponent(id)}`, { signal })
 export const controlRun = (id: string, action: RunAction) => json<Run>(`/runs/${encodeURIComponent(id)}/${action}`, { method: 'POST' })

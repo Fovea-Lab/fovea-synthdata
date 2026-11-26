@@ -66,6 +66,8 @@ def describe_generator(name: str) -> dict[str, Any]:
     """Describe the settings (JSON Schema), formats, presets, and operations."""
     gen = registry.get(name)
     capabilities = ["validate", "preview", "generate"]
+    if hasattr(gen, "preview_animation"):
+        capabilities.append("animation")
     if hasattr(gen, "check"):
         capabilities.append("check")
     if hasattr(gen, "report_inputs"):
@@ -119,6 +121,17 @@ def preview(design: dict | BaseModel, *, per_condition: int = 1, tile: int = 256
     gen, validated = registry.resolve_design(design)
     with _dependencies(gen.name):
         return gen.contact_sheet(gen.preview(validated, per_condition), tile=tile)
+
+
+def preview_animation(design: dict | BaseModel, *, tile: int = 256) -> bytes:
+    """Render a short GIF across the configured time series, with reference annotations."""
+    if not 32 <= tile <= 512:
+        raise ValueError("animation tile size must be between 32 and 512 pixels")
+    gen, validated = registry.resolve_design(design)
+    if not hasattr(gen, "preview_animation"):
+        raise ValueError(f"{gen.name} does not generate a time series")
+    with _dependencies(gen.name):
+        return gen.preview_animation(validated, tile=tile)
 
 
 def generate(

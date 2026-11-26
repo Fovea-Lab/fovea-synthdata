@@ -1,0 +1,16 @@
+generator: particle_tracking
+seed: 29
+frames: 72
+size_px: 96
+pixel_size_um: 0.1
+frame_interval_s: 0.2
+particles: 24
+free_diffusion_um2_s: 0.12
+bound_diffusion_um2_s: 0.014
+binding_radius_um: 0.32
+binding_probability: 0.7
+unbinding_probability: 0.09
+psf_sigma_px: 1.15
+bright_peak_photons: 60
+dim_peak_photons: 9
+background_photons: 14

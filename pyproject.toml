@@ -22,6 +22,8 @@ particle_plate = [
   "tifffile>=2024.1", "zarr>=3.0,<4", "ome-zarr>=0.19,<0.20", "ome-zarr-models>=1.0", "pillow>=10",
 ]
 cell_plate = ["fovea-synthdata[particle_plate]"]
+particle_tracking = ["pillow>=10", "tifffile>=2024.1"]
+cell_lineage = ["fovea-synthdata[particle_tracking]", "scipy>=1.13"]
 report = [
   "fovea-synthdata[particle_plate]", "altair>=6.3,<7", "vl-convert-python>=1.9,<1.10",
   "umap-learn>=0.5.12,<0.6", "jinja2>=3.1",

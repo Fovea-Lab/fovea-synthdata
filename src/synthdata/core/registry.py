@@ -10,6 +10,8 @@ import yaml
 from pydantic import BaseModel
 
 _BUILTINS: dict[str, str] = {
+    "cell_lineage": "synthdata.generators.cell_lineage:CellLineageGenerator",
+    "particle_tracking": "synthdata.generators.particle_tracking:ParticleTrackingGenerator",
     "particle_plate": "synthdata.generators.particle_plate:ParticlePlateGenerator",
     "cell_plate": "synthdata.generators.cell_plate:CellPlateGenerator",
 }
