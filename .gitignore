@@ -10,3 +10,6 @@ preview.png
 .ruff_cache/
 dist/
 build/
+web/node_modules/
+web/test-results/
+web/playwright-report/

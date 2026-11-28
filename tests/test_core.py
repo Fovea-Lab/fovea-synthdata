@@ -92,6 +92,8 @@ def test_registry_lists_builtin_and_rejects_unknown():
 
 
 def test_registry_register_custom(monkeypatch):
+    from synthdata import sdk
+
     class Dummy:
         name = "dummy_test_gen"
 
@@ -99,6 +101,10 @@ def test_registry_register_custom(monkeypatch):
     registry.register(Dummy())
     assert "dummy_test_gen" in registry.names()
     assert registry.get("dummy_test_gen").name == "dummy_test_gen"
+    assert next(row for row in sdk.catalog() if row["name"] == "dummy_test_gen") == {
+        "name": "dummy_test_gen", "title": "Dummy test gen", "description": "",
+        "tags": [], "thumbnail": None, "thumbnail_alt": None,
+    }
 
 
 def test_load_design_file_needs_generator_key(tmp_path):

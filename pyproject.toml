@@ -22,6 +22,9 @@ particle_plate = [
   "tifffile>=2024.1", "zarr>=3.0,<4", "ome-zarr>=0.19,<0.20", "ome-zarr-models>=1.0", "pillow>=10",
 ]
 cell_plate = ["fovea-synthdata[particle_plate]"]
+particle_tracking = ["pillow>=10", "tifffile>=2024.1"]
+cell_lineage = ["fovea-synthdata[particle_tracking]", "scipy>=1.13"]
+hologram = ["pylorenzmie==3.4.0", "pillow>=10", "tifffile>=2024.1", "filelock>=3.16,<4"]
 report = [
   "fovea-synthdata[particle_plate]", "altair>=6.3,<7", "vl-convert-python>=1.9,<1.10",
   "umap-learn>=0.5.12,<0.6", "jinja2>=3.1",
@@ -39,8 +42,14 @@ synthdata-mcp = "synthdata.mcp_server:main"
 requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
+[tool.hatch.build]
+# Release builds compile the React application before building the sdist and wheel.
+artifacts = ["/web/dist/**"]
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/synthdata"]
+only-include = ["src/synthdata", "web/dist"]
+sources = {"web/dist" = "synthdata/web_dist"}
 
 [dependency-groups]
 dev = ["pytest>=8", "httpx>=0.27", "jsonschema>=4.18"]

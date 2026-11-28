@@ -1,0 +1,26 @@
+generator: hologram
+seed: 37
+frames: 15
+fps: 15
+width_px: 160
+height_px: 160
+sampling: field_of_view
+field_width_um: 31.25
+depth_um: 25
+motion: static
+populations:
+  - material: reference sphere
+    count: 1
+    shape: sphere
+    diameter_min_um: 1.90
+    diameter_max_um: 1.90
+    index_min: 1.380
+    index_max: 1.380
+  - material: two-lobe aggregate model
+    count: 1
+    shape: dimer
+    diameter_min_um: 1.90
+    diameter_max_um: 1.90
+    index_min: 1.380
+    index_max: 1.380
+    rotation_deg_s: 90

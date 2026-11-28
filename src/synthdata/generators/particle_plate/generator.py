@@ -37,6 +37,21 @@ def _render_task(args: tuple[ParticlePlateDesign, WellSlot, int, float]) -> Rend
 
 class ParticlePlateGenerator:
     name = "particle_plate"
+    title = "Particle plate"
+    description = (
+        "Generate microscopy fields with particle instance masks and a truth table of counts, sizes and brightness."
+    )
+    tags = ("Microscopy", "Particles", "Counting", "Segmentation", "Clustering", "Aggregation")
+    thumbnail = "/gallery/particle_plate.png"
+    thumbnail_alt = "A synthetic particle field beside its color-coded instance mask."
+    quick_settings = (
+        {"path": "base_particle.count.mean", "label": "Mean particles per site"},
+        {"path": "base_particle.diameter.mean", "label": "Baseline diameter (px)"},
+        {"path": "conditions.large.diameter.mean", "label": "Large-condition diameter (px)"},
+        {"path": "image_effects.noise.gaussian_sd", "label": "Gaussian noise (SD)"},
+        {"path": "plate.sites_per_well", "label": "Sites per well"},
+        {"path": "seed", "label": "Random seed"},
+    )
     version = "0.1.0"
     Design = ParticlePlateDesign
     presets = staticmethod(bundled_designs)

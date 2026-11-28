@@ -56,7 +56,12 @@ def test_interrupted_run_reports_failure_after_restart(tmp_path):
 def test_http_job_status_and_artifacts(tmp_path):
     with TestClient(create_app(tmp_path)) as client:
         assert "cell_plate" in client.get("/generators").json()
-        assert "settings_schema" in client.get("/generators/particle_plate").json()
+        entries = client.get("/catalog").json()
+        for entry in entries:
+            detail = client.get(f"/generators/{entry['name']}").json()
+            assert {key: detail[key] for key in entry} == entry
+            assert "settings_schema" in detail
+        assert {row["name"] for row in entries} == set(client.get("/generators").json())
         assert client.get("/generators/unknown").status_code == 404
         assert client.post("/validate", json={"design": {}}).status_code == 422
         design = client.get("/generators/particle_plate/presets/small").json()

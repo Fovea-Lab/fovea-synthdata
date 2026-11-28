@@ -1,4 +1,4 @@
-"""Run directly with a wheel installation including particle_plate, cell_plate, api and mcp."""
+"""Exercise the installed wheel with its five generator extras, API and MCP."""
 
 import asyncio
 import base64
@@ -36,6 +36,11 @@ def cli(*args):
 
 def edit_design(design):
     """Keep short, nonempty fields with the same distributions as the public presets."""
+    if design["generator"] == "hologram":
+        design.update(frames=3, width_px=32, height_px=24, sampling="pixel_size", pixel_size_um=.45)
+        return
+    if design["generator"] in {"cell_lineage", "particle_tracking"}:
+        return  # Their small presets already generate short movies.
     design["plate"]["sites_per_well"] = 1
     if design["generator"] == "particle_plate":
         design["plate"]["format"] = {"rows": 2, "cols": 4}
@@ -106,6 +111,22 @@ async def wait_for_run(get_status):
             await asyncio.sleep(0.1)
 
 
+async def verify_web_bundle(http):
+    page = (await http.get("/")).raise_for_status()
+    assert page.headers["content-type"].startswith("text/html")
+    assets = re.findall(r'(?:src|href)="(/assets/[^"]+)"', page.text)
+    assert any(path.endswith(".js") for path in assets)
+    assert any(path.endswith(".css") for path in assets)
+    for path in assets:
+        assert (await http.get(path)).raise_for_status().content
+    catalog = (await http.get("/catalog")).raise_for_status().json()
+    assert {row["name"] for row in catalog} >= {"cell_plate", "particle_plate", "cell_lineage", "particle_tracking", "hologram"}
+    for row in catalog:
+        if row["thumbnail"]:
+            thumbnail = (await http.get(row["thumbnail"])).raise_for_status()
+            assert thumbnail.headers["content-type"].startswith("image/")
+
+
 async def exercise(name, root, http, session):
     key = f"{name}/small"
     design_file = root / f"{name}.yaml"
@@ -119,10 +140,12 @@ async def exercise(name, root, http, session):
 
     sdk_out, cli_out = root / f"{name}-sdk", root / f"{name}-cli"
     expected = sdk.generate(design, sdk_out, writer="tiff")
-    assert sdk.check(sdk_out).passed
     cli("generate", design_file, "-o", cli_out, "--writer", "tiff", "--workers", "1")
-    cli("check", cli_out)
-    assert json.loads((cli_out / "check/report.json").read_text())["passed"]
+    checkable = "check" in sdk.describe_generator(name)["capabilities"]
+    if checkable:
+        assert sdk.check(sdk_out).passed
+        cli("check", cli_out)
+        assert json.loads((cli_out / "check/report.json").read_text())["passed"]
 
     payload = {"design": design, "writer": "tiff"}
     reply = await http.post("/runs", json=payload)
@@ -136,8 +159,9 @@ async def exercise(name, root, http, session):
     http_run, mcp_run = await asyncio.gather(
         wait_for_run(http_status), wait_for_run(lambda: mcp_call(session, "get_run", run_id=mcp_id))
     )
-    assert (await http.post(f"{http_path}/check")).raise_for_status().json()["passed"]
-    assert (await mcp_call(session, "check_dataset", run_id=mcp_id))["passed"]
+    if checkable:
+        assert (await http.post(f"{http_path}/check")).raise_for_status().json()["passed"]
+        assert (await mcp_call(session, "check_dataset", run_id=mcp_id))["passed"]
 
     async def http_download(path):
         return (await http.get(f"{http_path}/artifacts/{path}")).raise_for_status().content
@@ -146,20 +170,37 @@ async def exercise(name, root, http, session):
     manifests = [json.loads((out / "manifest.json").read_text()) for out in (sdk_out, cli_out)]
     manifests += [json.loads(await http_download("manifest.json")),
                   json.loads(await mcp_download(session, mcp_id, "manifest.json"))]
-    for manifest in manifests:
+    for interface, manifest in zip(("SDK", "CLI", "HTTP", "MCP"), manifests, strict=True):
         assert (manifest["generator"], manifest["writer"], manifest["seed"]) == (name, "tiff", design["seed"])
         assert manifest["synthdata_version"] == version("fovea-synthdata")
         assert manifest["design_sha256"] == expected.design_sha256
-        assert manifest["extra"] == expected.extra and manifest["files"] == expected.files
+        assert manifest["extra"] == expected.extra, (name, interface, manifest["extra"], expected.extra)
+        mismatches = [path for path in set(manifest["files"]) | set(expected.files)
+                      if manifest["files"].get(path) != expected.files.get(path)]
+        assert not mismatches, (name, interface, sorted(mismatches))
     tiffs = [path for path in expected.files if path.endswith(".tif")]
-    assert any(path.startswith("images/") for path in tiffs)
-    assert any(path.startswith(("masks/", "truth/labels/")) for path in tiffs)
-    for path in [*tiffs, "design.yaml", "truth/images.parquet"]:
+    if name == "hologram":
+        assert tiffs == ["movie.tif"]
+        metadata = json.loads((sdk_out / "calibration.json").read_text())
+        assert (metadata["width"], metadata["height"], metadata["frames"]) == (32, 24, 3)
+        assert metadata["pixel_size_um"] == .45
+        truth = ["truth/particles.csv", "calibration.json"]
+    elif name in {"cell_lineage", "particle_tracking"}:
+        assert any(path.startswith("images/") for path in tiffs)
+        truth = ["truth/tracks.csv", "acquisition.json"]
+        if name == "cell_lineage":
+            assert "truth/labels.tif" in tiffs
+            truth.append("truth/lineage.csv")
+    else:
+        assert any(path.startswith("images/") for path in tiffs)
+        assert any(path.startswith(("masks/", "truth/labels/")) for path in tiffs)
+        truth = ["truth/images.parquet"]
+    for path in [*tiffs, "design.yaml", *truth]:
         assert path in http_run["artifacts"] and path in mcp_run["artifacts"]
         downloads = await asyncio.gather(http_download(path), mcp_download(session, mcp_id, path))
         for data in [(sdk_out / path).read_bytes(), (cli_out / path).read_bytes(), *downloads]:
             assert hashlib.sha256(data).hexdigest() == expected.files[path], (name, path)
-    print(f"{name}: verified {len(tiffs)} TIFFs and four recoverability checks", flush=True)
+    print(f"{name}: verified {len(tiffs)} TIFFs and matching truth across four interfaces", flush=True)
 
 
 async def main():
@@ -169,10 +210,11 @@ async def main():
                                        env={"SYNTHDATA_OUTPUT_DIR": str(root / "mcp")})
         with serve_http(root) as url:
             async with httpx.AsyncClient(base_url=url, timeout=90, trust_env=False) as http:
+                await verify_web_bundle(http)
                 async with stdio_client(server) as (read, write), ClientSession(read, write) as session:
                     async with asyncio.timeout(300):
                         await session.initialize()
-                        for name in ("particle_plate", "cell_plate"):
+                        for name in ("particle_plate", "cell_plate", "particle_tracking", "cell_lineage", "hologram"):
                             await exercise(name, root, http, session)
 
 

@@ -28,6 +28,12 @@ def test_public_catalog_and_editable_preset(tmp_path, monkeypatch, name):
     result = cli.invoke(app, ["preset", "export", preset, "-o", str(out)])
     assert result.exit_code == 0, result.output
     settings = sdk.load_preset(preset)
+    assert catalog["quick_settings"]
+    for field in catalog["quick_settings"]:
+        value = settings
+        for key in field["path"].split("."):
+            value = value[key]
+        assert field["label"] and isinstance(value, (int, float))
     assert yaml.safe_load(out.read_text()) == settings
     settings["seed"] += 21
     assert sdk.validate_design(settings).seed == settings["seed"]
