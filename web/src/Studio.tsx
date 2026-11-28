@@ -1,11 +1,15 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { extendRun, getPreset, previewDesign, startRun, validateDesign, type Design, type GeneratorDetail, type Run } from './api'
 import DesignControls, { parseDraft } from './DesignControls'
-import HologramControls from './HologramControls'
 import { DatasetRun, errorMessage, recallRun, rememberRun } from './DatasetRun'
 import './studio.css'
 
 const Workflow = lazy(() => import('./Workflow'))
+const extensions = { hologram: lazy(() => import('./HologramControls')) }
+
+function extensionFor(name?: string) {
+  return name && Object.hasOwn(extensions, name) ? extensions[name as keyof typeof extensions] : null
+}
 
 function TimeLapsePreview({ src, generator }: { src: string; generator: GeneratorDetail }) {
   const [playing, setPlaying] = useState(() => !window.matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -54,14 +58,19 @@ type EditProps = {
 }
 
 function Editor({ generator, preset, writer, onWriterChange, onSubmit, pendingRun, initial }: EditProps & { initial: Design }) {
+  const Extension = extensionFor(generator.editor?.extension)
+  const hasControls = Boolean(Extension || generator.editor?.groups.length || generator.quick_settings?.length)
+  const [mode, setMode] = useState<'controls' | 'json'>(hasControls ? 'controls' : 'json')
   const [draft, setDraft] = useState(() => JSON.stringify(initial, null, 2))
+  const [importName, setImportName] = useState('')
+  const importInput = useRef<HTMLInputElement>(null)
   const [activity, setActivity] = useState<null | 'validating' | 'previewing'>(null)
   const [validated, setValidated] = useState(false)
   const [error, setError] = useState('')
   const [preview, setPreview] = useState<string | null>(null)
   const [showFlow, setShowFlow] = useState(false)
   const revision = useRef(0)
-  const parsed = parseDraft(draft)
+  const parsed = useMemo(() => parseDraft(draft), [draft])
   const design = parsed.design
   const invalid = parsed.error || (design?.generator !== generator.name ? `The design must select ${generator.name}.` : '')
   const can = (capability: string) => generator.capabilities.includes(capability)
@@ -88,6 +97,23 @@ function Editor({ generator, preset, writer, onWriterChange, onSubmit, pendingRu
     setValidated(false)
     setError('')
     setActivity(null)
+  }
+
+  async function loadDesign(file: File) {
+    const token = ++revision.current
+    setError('')
+    setActivity(null)
+    try {
+      const text = await file.text()
+      if (revision.current !== token) return
+      const imported = parseDraft(text)
+      if (!imported.design) throw new Error(imported.error ?? 'Invalid design JSON.')
+      if (imported.design.generator !== generator.name) throw new Error(`Choose a design with generator set to ${generator.name}.`)
+      edit(text)
+      setImportName(file.name)
+    } catch (reason) {
+      if (revision.current === token) setError(errorMessage(reason))
+    }
   }
 
   async function runAction(action: 'validate' | 'preview' | 'generate') {
@@ -118,33 +144,46 @@ function Editor({ generator, preset, writer, onWriterChange, onSubmit, pendingRu
 
   return <>
     <div className="studio-columns">
-      <section className="studio-panel" aria-labelledby="settings-heading"><div className="studio-panel-body">
-        <h2 id="settings-heading">Design settings</h2>
-        {design && (generator.name === 'hologram'
-          ? <HologramControls design={design} schema={generator.settings_schema} onEdit={value => edit(JSON.stringify(value, null, 2))} />
-          : <DesignControls design={design} fields={generator.quick_settings} onEdit={value => edit(JSON.stringify(value, null, 2))} />)}
-        <details className="studio-details" open={!preset || undefined}>
-          <summary>Edit full design JSON</summary>
+      <section className="studio-editor" aria-labelledby="settings-heading">
+        <div className="studio-design-heading">
+          <h2 id="settings-heading">Design settings</h2>
+          <button type="button" className="studio-text-button" onClick={() => importInput.current?.click()}>Import JSON</button>
+          <input ref={importInput} hidden type="file" aria-label="Import design JSON" accept=".json,application/json" onChange={event => {
+            const file = event.currentTarget.files?.[0]
+            event.currentTarget.value = ''
+            if (file) void loadDesign(file)
+          }} />
+        </div>
+        {importName && <p className="studio-source" role="status">Imported {importName}</p>}
+        {hasControls && <div className="studio-mode" role="group" aria-label="Design editor">
+          <button type="button" aria-pressed={mode === 'controls'} disabled={!!invalid && mode === 'json'} onClick={() => setMode('controls')}>Controls</button>
+          <button type="button" aria-pressed={mode === 'json'} onClick={() => setMode('json')}>Edit full design JSON</button>
+        </div>}
+        {mode === 'json' ? <div className="studio-json">
           <textarea aria-label="Full design JSON" spellCheck={false} value={draft} onChange={event => edit(event.target.value)} />
-          <a className="studio-schema" href={`/generators/${encodeURIComponent(generator.name)}`} target="_blank" rel="noreferrer">View settings schema and defaults</a>
-        </details>
-        {(invalid || error) && <p className="studio-notice" role="alert">{invalid || error}</p>}
-        <label className="studio-format">Output format
-          <select value={writer} onChange={event => onWriterChange(event.target.value)}>{generator.writers.map(format => <option key={format}>{format}</option>)}</select>
-        </label>
-        <div className="studio-actions">
-          <button type="button" className="studio-btn" disabled={!!invalid} onClick={saveDesign}>Save design</button>
+          <a className="studio-schema" href={`/generators/${encodeURIComponent(generator.name)}`} target="_blank" rel="noreferrer">View settings schema and defaults ↗</a>
+        </div> : design && (Extension
+          ? <Suspense fallback={<p role="status">Loading controls…</p>}><Extension design={design} schema={generator.settings_schema} onEdit={value => edit(JSON.stringify(value, null, 2))} /></Suspense>
+          : <DesignControls generator={generator} design={design} onEdit={value => edit(JSON.stringify(value, null, 2))} />)}
+        {(invalid || error) && <p className="studio-notice" role="alert">{error || invalid}</p>}
+        <div className="studio-output">
+          <label className="studio-format">Output format
+            <select value={writer} onChange={event => onWriterChange(event.target.value)}>{generator.writers.map(format => <option key={format}>{format}</option>)}</select>
+          </label>
           {can('generate') && <button type="button" className="studio-btn studio-btn-primary" disabled={!!invalid || !!activity || pendingRun || !writer} onClick={() => runAction('generate')}>
             Generate dataset
           </button>}
+        </div>
+        <div className="studio-actions studio-design-actions">
+          <button type="button" className="studio-text-button" disabled={!!invalid} onClick={saveDesign}>Save design</button>
           {pendingRun && <button type="button" className="studio-text-button" onClick={() => document.getElementById('dataset-run')?.focus()}>View run controls</button>}
-          {can('validate') && <button type="button" className="studio-btn" disabled={!!invalid || !!activity} onClick={() => runAction('validate')}>
+          {can('validate') && <button type="button" className="studio-text-button" disabled={!!invalid || !!activity} onClick={() => runAction('validate')}>
             {activity === 'validating' ? 'Validating…' : 'Validate design'}
           </button>}
           {validated && <span className="studio-valid" role="status">Design valid</span>}
         </div>
-      </div></section>
-      <section className="studio-panel studio-preview" aria-labelledby="preview-heading">
+      </section>
+      <section className="studio-preview" aria-labelledby="preview-heading">
         <div className="studio-panel-body">
           <div className="studio-card-title"><h2 id="preview-heading">Preview</h2>
             {can('preview') && <button type="button" className="studio-btn" disabled={!!invalid || !!activity} onClick={() => runAction('preview')}>
@@ -161,7 +200,7 @@ function Editor({ generator, preset, writer, onWriterChange, onSubmit, pendingRu
         <div className="studio-panel-body studio-flow-container">
           <details className="studio-details" onToggle={event => setShowFlow(event.currentTarget.open)}>
             <summary>Generation workflow</summary>
-            {showFlow && <Suspense fallback={<p>Loading workflow…</p>}><Workflow preset={shortPreset(preset)} generator={generator.title} writer={writer} /></Suspense>}
+            {showFlow && <Suspense fallback={<p>Loading workflow…</p>}><Workflow preset={importName || shortPreset(preset)} generator={generator.title} writer={writer} /></Suspense>}
           </details>
         </div>
       </section>
@@ -224,13 +263,10 @@ function GeneratorWorkspace({ generator }: { generator: GeneratorDetail }) {
     <a className="studio-back" href="#/">← Generator catalog</a>
     <header className="studio-intro">
       <div><h1 id="studio-heading">{generator.title}</h1><p>{generator.description}</p></div>
-      <span className="studio-code">{generator.name}</span>
-    </header>
-    <div className="studio-preset">
-      {generator.presets.length > 0 && <label>Starter preset
+      {generator.presets.length > 0 && <div className="studio-preset"><label>Starter preset
         <select value={preset} onChange={event => setPreset(event.target.value)}>{generator.presets.map(name => <option value={name} key={name}>{shortPreset(name)}</option>)}</select>
-      </label>}
-    </div>
+      </label></div>}
+    </header>
     <PresetEditor key={preset} generator={generator} preset={preset} writer={writer} onWriterChange={setWriter} onSubmit={(design, format) => beginRun(() => startRun(design, format))} pendingRun={pending} />
     {id && <DatasetRun key={id} id={id} checkable={generator.capabilities.includes('check')} progressUnit={generator.capabilities.includes('animation') ? 'frames' : 'sites'} onPending={setPending} onExtend={target => beginRun(() => extendRun(id, target))} />}
   </section>

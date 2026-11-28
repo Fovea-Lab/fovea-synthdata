@@ -10,9 +10,11 @@ not calibrated to a phase-contrast microscope.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
 
 import numpy as np
 
+from synthdata.core.catalog import catalog_from_json
 from synthdata.generators.time_series import TimeSeriesGenerator
 
 from .design import CellLineageDesign
@@ -165,31 +167,16 @@ def _render(rods, frame, design, rng):
     return {"phase_contrast": image, "labels": labels}, rows
 
 
+@catalog_from_json(Path(__file__).with_name("catalog.json"))
 class CellLineageGenerator(TimeSeriesGenerator):
     name = "cell_lineage"
     version = "0.1.0"
-    title = "Dividing microcolony"
-    description = (
-        "Follow growing rods through binary division in a 2D phase-contrast simulation. "
-        "Each cell has a persistent identity, an instance mask and a recorded parent."
-    )
     method_reference = "https://doi.org/10.1093/bioadv/vbac053"
     model_description = (
         "Growing 2D capsules divide on seeded clocks, relax local contacts, and form a dark-core, "
         "bright-halo image with camera noise. The optics are illustrative."
     )
     display_names = {"phase_contrast": "Phase contrast", "labels": "Cell identities"}
-    tags = ("Time-lapse", "Cell tracking", "Lineage", "Phase contrast")
-    thumbnail = "/gallery/cell_lineage.png"
-    thumbnail_alt = "Phase-contrast-like rods growing into a 2D microcolony."
-    quick_settings = (
-        {"path": "frames", "label": "Frames"},
-        {"path": "founders", "label": "Starting cells"},
-        {"path": "frame_interval_s", "label": "Frame interval (s)"},
-        {"path": "generation_time_s", "label": "Mean generation time (s)"},
-        {"path": "noise_sd", "label": "Camera noise (8-bit SD)"},
-        {"path": "seed", "label": "Random seed"},
-    )
     Design = CellLineageDesign
 
     def frames(self, design):

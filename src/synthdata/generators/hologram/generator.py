@@ -6,6 +6,7 @@ import shutil
 from importlib.metadata import version
 from pathlib import Path
 
+from synthdata.core.catalog import catalog_from_json
 from synthdata.core.generator import GenerationError, prepare_output
 from synthdata.core.provenance import read_manifest, sha256_file, write_manifest
 from synthdata.generators.time_series import TimeSeriesGenerator
@@ -28,21 +29,12 @@ class HologramTiffWriter:
         )
 
 
+@catalog_from_json(Path(__file__).with_name("catalog.json"))
 class HologramGenerator(TimeSeriesGenerator):
     name = "hologram"
-    title = "Holographic microscopy"
-    description = "Generate inline holograms of moving colloids with known 3D trajectories, sizes and materials."
-    tags = ("Microscopy", "Holography", "3D", "Tracking", "Particles", "Time series")
-    thumbnail = "/gallery/hologram.png"
-    thumbnail_alt = "Interference fringes from silicone oil and protein aggregate models in a simulated hologram."
     version = "0.1.0"
     Design = HologramDesign
     writers = {"tiff": HologramTiffWriter}
-    quick_settings = tuple({"path": field, "label": label} for field, label in (
-        ("seed", "Random seed"), ("frames", "Frames"), ("fps", "Frames per second"),
-        ("width_px", "Detector width (px)"), ("field_width_um", "Field width (µm)"),
-        ("depth_um", "Chamber depth (µm)"),
-    ))
 
     def preview(self, design, n_per_condition=1):
         from .preview import samples

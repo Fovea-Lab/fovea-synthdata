@@ -3,8 +3,15 @@ export interface GeneratorSummary {
   title: string
   description: string
   tags: string[]
+  applications?: string[]
   thumbnail: string | null
   thumbnail_alt?: string | null
+}
+
+export interface EditorField {
+  path: string
+  label?: string
+  widget?: string
 }
 
 export interface GeneratorDetail extends GeneratorSummary {
@@ -15,6 +22,10 @@ export interface GeneratorDetail extends GeneratorSummary {
   default_writer: string
   capabilities: string[]
   settings_schema: Record<string, unknown>
+  editor?: {
+    groups: { title: string; fields: EditorField[] }[]
+    extension?: string
+  }
 }
 
 export type Design = Record<string, unknown>

@@ -86,6 +86,7 @@ for (const name of ['cell_lineage', 'particle_tracking']) {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.goto('/')
     await page.locator(`a[href="#/generators/${name}"]`).click()
+    await page.getByText('Acquisition', { exact: true }).click()
     await page.getByLabel(/seed/i).fill('37')
     await page.getByRole('button', { name: 'Render time-lapse' }).click()
     const still = page.getByRole('img', { name: /First frame of the current/ })

@@ -103,7 +103,7 @@ def test_registry_register_custom(monkeypatch):
     assert registry.get("dummy_test_gen").name == "dummy_test_gen"
     assert next(row for row in sdk.catalog() if row["name"] == "dummy_test_gen") == {
         "name": "dummy_test_gen", "title": "Dummy test gen", "description": "",
-        "tags": [], "thumbnail": None, "thumbnail_alt": None,
+        "applications": [], "tags": [], "thumbnail": None, "thumbnail_alt": None,
     }
 
 

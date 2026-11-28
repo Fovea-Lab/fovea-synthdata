@@ -1,0 +1,40 @@
+{
+  "title": "Particle plate",
+  "description": "Generate microscopy fields with particle instance masks and a truth table of counts, sizes and brightness.",
+  "applications": [
+    "Particle characterization",
+    "Object segmentation"
+  ],
+  "tags": [
+    "Microscopy",
+    "Particles",
+    "Counting",
+    "Segmentation",
+    "Clustering",
+    "Aggregation"
+  ],
+  "thumbnail": "/gallery/particle_plate.png",
+  "thumbnail_alt": "A synthetic particle field beside its color-coded instance mask.",
+  "editor": {
+    "groups": [
+      {
+        "title": "Particle population",
+        "fields": [
+          {"path": "base_particle.count.mean", "label": "Mean particles per site", "quick": true},
+          {"path": "base_particle.diameter.mean", "label": "Baseline diameter (px)", "quick": true},
+          {"path": "conditions.large.diameter.mean", "label": "Large-condition diameter (px)", "quick": true}
+        ]
+      },
+      {
+        "title": "Image acquisition",
+        "fields": [
+          {"path": "plate.sites_per_well", "label": "Sites per well", "quick": true},
+          {"path": "plate.image.dtype", "label": "Pixel type", "widget": "select"},
+          {"path": "image_effects.noise.gaussian_sd", "label": "Gaussian noise (SD)", "quick": true},
+          {"path": "image_effects.noise.poisson", "label": "Poisson shot noise", "widget": "checkbox"},
+          {"path": "seed", "label": "Random seed", "quick": true}
+        ]
+      }
+    ]
+  }
+}

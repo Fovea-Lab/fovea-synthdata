@@ -24,7 +24,7 @@ function readRoute() {
 
 type PageData = { generator: GeneratorDetail } | { catalog: GeneratorSummary[] }
 
-function Page({ name, query, setQuery }: { name: string; query: string; setQuery: (query: string) => void }) {
+function Page({ name }: { name: string }) {
   const [data, setData] = useState<PageData | null>(null)
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
@@ -53,13 +53,12 @@ function Page({ name, query, setQuery }: { name: string; query: string; setQuery
     {name && <a href="#/">Browse all generators</a>}
   </section>
   if (!data) return <p className="site-message" role="status">Loading {name ? 'generator' : 'generators'}…</p>
-  if ('catalog' in data) return <Catalog generators={data.catalog} query={query} onQueryChange={setQuery} />
+  if ('catalog' in data) return <Catalog generators={data.catalog} />
   return <Suspense fallback={<p className="site-message" role="status">Opening generator…</p>}><Studio generator={data.generator} /></Suspense>
 }
 
 function App() {
   const name = useSyncExternalStore(subscribe, readRoute)
-  const [query, setQuery] = useState('')
   useEffect(() => { window.scrollTo(0, 0) }, [name])
   return <>
     <a href="#content" className="skip-link" onClick={event => {
@@ -78,7 +77,7 @@ function App() {
     </div></header>
     <main id="content" tabIndex={-1}>
       {name === null ? <section className="site-message"><h1>Page not found</h1><a href="#/">Browse all generators</a></section>
-        : <Page key={name} name={name} query={query} setQuery={setQuery} />}
+        : <Page key={name} name={name} />}
     </main>
   </>
 }

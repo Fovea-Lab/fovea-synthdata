@@ -1,0 +1,51 @@
+{
+  "title": "Particle tracking",
+  "description": "Track fluorescent particles that bind and move together in matched bright and dim movies.",
+  "applications": [
+    "Trajectory analysis",
+    "Particle characterization"
+  ],
+  "tags": [
+    "Microscopy",
+    "Tracking",
+    "Particles",
+    "Time series",
+    "Fluorescence"
+  ],
+  "thumbnail": "/gallery/particle_tracking.png",
+  "thumbnail_alt": "Fluorescent point particles and their paths across successive frames.",
+  "editor": {
+    "groups": [
+      {
+        "title": "Particle motion",
+        "fields": [
+          {"path": "particles", "label": "Particles", "quick": true},
+          {"path": "free_diffusion_um2_s", "label": "Free diffusion (µm²/s)", "quick": true},
+          {"path": "bound_diffusion_um2_s", "label": "Bound diffusion (µm²/s)"},
+          {"path": "binding_probability", "label": "Binding chance per frame", "quick": true},
+          {"path": "unbinding_probability", "label": "Release chance per frame"},
+          {"path": "binding_radius_um", "label": "Binding radius (µm)"}
+        ]
+      },
+      {
+        "title": "Acquisition",
+        "fields": [
+          {"path": "frames", "label": "Frames", "quick": true},
+          {"path": "frame_interval_s", "label": "Frame interval (s)"},
+          {"path": "size_px", "label": "Field size (px)"},
+          {"path": "pixel_size_um", "label": "Pixel size (µm)"},
+          {"path": "seed", "label": "Random seed", "quick": true}
+        ]
+      },
+      {
+        "title": "Fluorescence",
+        "fields": [
+          {"path": "dim_peak_photons", "label": "Dim signal (peak photons)", "quick": true},
+          {"path": "bright_peak_photons", "label": "Bright signal (peak photons)"},
+          {"path": "background_photons", "label": "Background (photons)"},
+          {"path": "psf_sigma_px", "label": "Spot width (px)"}
+        ]
+      }
+    ]
+  }
+}

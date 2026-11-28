@@ -37,7 +37,7 @@ pnpm --dir web run build
 uv run --extra api --extra particle_plate --extra cell_plate --extra particle_tracking --extra cell_lineage --extra hologram synthdata-api
 ```
 
-Open [the local catalog](http://127.0.0.1:8000/). Search for **counting** or **nuclei**, open a generator, and start with its **small** preset. For the particle experiment above, change **Large-condition diameter (px)** to **24**, render a preview, select **tiff**, and generate the dataset. The run panel lets you check recovery and download individual files, including the manifest and masks.
+Browse by application, narrow the results by topic, or search for a measurement such as **counting** or **nuclei**. A generator can appear in several applications. Open one to start from a preset or import a design JSON file. For the particle experiment above, open **Particle plate**, choose **small**, change **Large-condition diameter (px)** to **24**, render a preview, select **tiff**, and generate the dataset. The run panel lets you check recovery and download individual files, including the manifest and masks. [Open the local catalog](http://127.0.0.1:8000/)
 
 | Generator | What it tests | Data written |
 | --- | --- | --- |

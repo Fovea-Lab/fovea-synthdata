@@ -29,26 +29,45 @@ class GeneratorSummary(TypedDict):
     name: str
     title: str
     description: str
+    applications: list[str]
     tags: list[str]
     thumbnail: str | None
     thumbnail_alt: str | None
 
 
-def _summary(gen: Any) -> GeneratorSummary:
+def _summary(name: str, gen: Any) -> GeneratorSummary:
     # Display fields are optional on programmatically registered generators.
     return {
-        "name": gen.name,
-        "title": getattr(gen, "title", gen.name.replace("_", " ").capitalize()),
+        "name": name,
+        "title": getattr(gen, "title", name.replace("_", " ").capitalize()),
         "description": getattr(gen, "description", ""),
+        "applications": list(getattr(gen, "applications", ())),
         "tags": list(getattr(gen, "tags", ())),
         "thumbnail": getattr(gen, "thumbnail", None),
         "thumbnail_alt": getattr(gen, "thumbnail_alt", None),
     }
 
 
-def catalog() -> list[GeneratorSummary]:
-    """Return searchable display metadata for each registered generator."""
-    return [_summary(registry.get(name)) for name in list_generators()]
+def _search_text(text: str) -> str:
+    return text.casefold().replace("_", " ").replace("-", " ")
+
+
+def catalog(*, q: str = "", application: str = "", tag: str = "") -> list[GeneratorSummary]:
+    """Search display metadata and filter by exact application and tag, ignoring case."""
+    terms = _search_text(q).split()
+    application, tag = application.strip().casefold(), tag.strip().casefold()
+    entries = []
+    for name in list_generators():
+        row = _summary(name, registry.catalog_source(name))
+        if application and application not in (label.casefold() for label in row["applications"]):
+            continue
+        if tag and tag not in (label.casefold() for label in row["tags"]):
+            continue
+        text = " ".join([name, row["title"], row["description"], *row["applications"], *row["tags"]])
+        searchable = _search_text(text)
+        if all(term in searchable for term in terms):
+            entries.append(row)
+    return entries
 
 
 def _preset_paths(generator: str) -> dict[str, Path]:
@@ -72,11 +91,15 @@ def describe_generator(name: str) -> dict[str, Any]:
         capabilities.append("check")
     if hasattr(gen, "report_inputs"):
         capabilities.append("report")
+    quick = [dict(field) for field in getattr(gen, "quick_settings", ())]
+    editor = getattr(gen, "editor", None)
+    groups = [{"title": "Settings", "fields": quick}] if quick else []
     return {
-        **_summary(gen),
+        **_summary(name, gen),
         "version": gen.version,
         "presets": list_presets(name),
-        "quick_settings": [dict(field) for field in getattr(gen, "quick_settings", ())],
+        "quick_settings": quick,
+        "editor": editor.model_dump(exclude_none=True) if editor is not None else {"groups": groups},
         "writers": sorted(gen.writers),
         "default_writer": gen.default_writer,
         "capabilities": capabilities,

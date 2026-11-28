@@ -1,0 +1,40 @@
+{
+  "title": "Cell Painting plate",
+  "description": "Generate multichannel fluorescence fields with cell and nucleus masks, plate maps and known treatment effects.",
+  "applications": [
+    "Cell phenotyping",
+    "Object segmentation"
+  ],
+  "tags": [
+    "Microscopy",
+    "Fluorescence",
+    "Cells",
+    "Nuclei",
+    "Phenotyping"
+  ],
+  "thumbnail": "/gallery/cell_plate.png",
+  "thumbnail_alt": "A five-channel fluorescence composite of synthetic cells, with blue nuclei and green and orange cytoplasm.",
+  "editor": {
+    "groups": [
+      {
+        "title": "Cell morphology",
+        "fields": [
+          {"path": "base_cell.count.mean", "label": "Mean cells per site", "quick": true},
+          {"path": "base_cell.nucleus.diameter.mean", "label": "Mean nucleus diameter (px)", "quick": true},
+          {"path": "base_cell.body.diameter.mean", "label": "Mean cell diameter (px)", "quick": true},
+          {"path": "base_cell.overlap_fraction", "label": "Overlap fraction"}
+        ]
+      },
+      {
+        "title": "Image acquisition",
+        "fields": [
+          {"path": "plate.sites_per_well", "label": "Sites per well", "quick": true},
+          {"path": "plate.image.dtype", "label": "Pixel type", "widget": "select"},
+          {"path": "image_effects.noise.gaussian_sd", "label": "Gaussian noise (SD)", "quick": true},
+          {"path": "image_effects.noise.poisson", "label": "Poisson shot noise", "widget": "checkbox"},
+          {"path": "seed", "label": "Random seed", "quick": true}
+        ]
+      }
+    ]
+  }
+}

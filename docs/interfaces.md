@@ -38,7 +38,22 @@ Each output directory belongs to one dataset. Generation writes the manifest las
 
 ## Browser catalog and HTTP
 
-FastAPI serves the React catalog at `/` and the interactive API reference at `/docs`. The browser reads searchable titles, descriptions, and topics from `GET /catalog`. Opening a card loads its presets, quick settings, writer list, and supported operations from `GET /generators/{name}`. The same design goes to the preview, validation, and generation endpoints below.
+FastAPI serves the generator catalog at `/` and the interactive API reference at `/docs`. Each entry in `GET /catalog` contains its title, description, applications, topic tags and thumbnail. Use `application` and `tag` for exact labels (case-insensitive) and `q` for text search. Filters combine. The unfiltered endpoint lists all registered generators.
+
+For example, to find holographic generators for trajectory analysis, run the following against the local API. The Python equivalent is `sdk.catalog(application="Trajectory analysis", q="hologram")`.
+
+```sh
+curl -fsSG http://127.0.0.1:8000/catalog \
+  --data-urlencode 'application=Trajectory analysis' \
+  --data-urlencode 'q=hologram' | jq '.[].title'
+```
+
+`GET /generators/{name}` returns the grouped editor fields, settings schema, presets, writers and supported operations. A **design JSON** holds the values for a single experiment. The browser can import and export it, and the same object is accepted under `design` by `/validate`, `/preview` and `/runs`. This command makes an editable file from the small particle-tracking preset.
+
+```sh
+curl -fsS http://127.0.0.1:8000/generators/particle_tracking/presets/small \
+  | jq '.frames = 30 | .particles = 20' > tracking-design.json
+```
 
 From a development checkout, run `pnpm --dir web install --frozen-lockfile` followed by `pnpm --dir web run build` **before starting** `synthdata-api`. Release builds include the compiled UI in the wheel. For frontend development, start FastAPI and run `pnpm --dir web dev` in a second terminal. The Vite dev server proxies API requests to `http://127.0.0.1:8000`. Set `SYNTHDATA_API_URL` when the API uses a different address.
 

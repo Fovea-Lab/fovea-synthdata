@@ -56,6 +56,8 @@ def test_interrupted_run_reports_failure_after_restart(tmp_path):
 def test_http_job_status_and_artifacts(tmp_path):
     with TestClient(create_app(tmp_path)) as client:
         assert "cell_plate" in client.get("/generators").json()
+        filtered = client.get("/catalog", params={"application": "trajectory analysis", "q": "3d", "tag": "Tracking"})
+        assert [entry["name"] for entry in filtered.raise_for_status().json()] == ["hologram"]
         entries = client.get("/catalog").json()
         for entry in entries:
             detail = client.get(f"/generators/{entry['name']}").json()

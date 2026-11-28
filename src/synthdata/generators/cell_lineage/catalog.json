@@ -1,0 +1,39 @@
+{
+  "title": "Dividing microcolony",
+  "description": "Follow growing rods through binary division in a 2D phase-contrast simulation. Each cell has a persistent identity, an instance mask and a recorded parent.",
+  "applications": [
+    "Lineage tracing",
+    "Trajectory analysis",
+    "Object segmentation"
+  ],
+  "tags": [
+    "Time-lapse",
+    "Cell tracking",
+    "Lineage",
+    "Phase contrast"
+  ],
+  "thumbnail": "/gallery/cell_lineage.png",
+  "thumbnail_alt": "Phase-contrast-like rods growing into a 2D microcolony.",
+  "editor": {
+    "groups": [
+      {
+        "title": "Colony growth",
+        "fields": [
+          {"path": "founders", "label": "Starting cells", "quick": true},
+          {"path": "generation_time_s", "label": "Mean generation time (s)", "quick": true}
+        ]
+      },
+      {
+        "title": "Acquisition",
+        "fields": [
+          {"path": "frames", "label": "Frames", "quick": true},
+          {"path": "frame_interval_s", "label": "Frame interval (s)", "quick": true},
+          {"path": "size_px", "label": "Field size (px)"},
+          {"path": "pixel_size_um", "label": "Pixel size (µm)"},
+          {"path": "noise_sd", "label": "Camera noise (8-bit SD)", "quick": true},
+          {"path": "seed", "label": "Random seed", "quick": true}
+        ]
+      }
+    ]
+  }
+}

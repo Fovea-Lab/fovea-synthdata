@@ -125,6 +125,13 @@ async def verify_web_bundle(http):
         if row["thumbnail"]:
             thumbnail = (await http.get(row["thumbnail"])).raise_for_status()
             assert thumbnail.headers["content-type"].startswith("image/")
+    tracking = next(row for row in catalog if row["name"] == "particle_tracking")
+    application = tracking["applications"][0]
+    matches = (await http.get("/catalog", params={"application": application})).raise_for_status().json()
+    assert tracking in matches and all(application in row["applications"] for row in matches)
+    detail = (await http.get("/generators/particle_tracking")).raise_for_status().json()
+    fields = [field["path"] for group in detail["editor"]["groups"] for field in group["fields"]]
+    assert "frames" in fields
 
 
 async def exercise(name, root, http, session):

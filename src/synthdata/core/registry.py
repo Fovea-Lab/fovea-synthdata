@@ -9,6 +9,8 @@ from typing import Any
 import yaml
 from pydantic import BaseModel
 
+from synthdata.core.catalog import read_catalog
+
 _BUILTINS: dict[str, str] = {
     "hologram": "synthdata.generators.hologram:HologramGenerator",
     "cell_lineage": "synthdata.generators.cell_lineage:CellLineageGenerator",
@@ -25,6 +27,15 @@ def register(generator: Any) -> None:
 
 def names() -> list[str]:
     return sorted(set(_BUILTINS) | set(_custom))
+
+
+def catalog_source(name: str) -> Any:
+    """Read packaged metadata without importing a built-in simulation or its dependencies."""
+    if name in _custom:
+        return _custom[name]
+    module = _BUILTINS[name].split(":")[0]
+    package = Path(__file__).resolve().parents[1]
+    return read_catalog(package.joinpath(*module.split(".")[1:], "catalog.json"))
 
 
 def get(name: str) -> Any:

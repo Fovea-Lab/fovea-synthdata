@@ -9,6 +9,7 @@ test('design and resume a calibrated mixed hologram movie from the catalog', asy
   await page.getByLabel('Frame rate (Hz)').fill('4')
   await page.getByLabel('Image width (px)').fill('32')
   await page.getByLabel('Image height (px)').fill('24')
+  await page.getByText('Particles and trajectories', { exact: true }).click()
   const pop = page.getByRole('group', { name: 'Population 1', exact: true })
   await pop.getByLabel('Particle count').fill('1')
   await pop.getByLabel('Shape').selectOption('dimer')
@@ -42,6 +43,7 @@ test('design and resume a calibrated mixed hologram movie from the catalog', asy
 
 test('load explicit trajectory CSV through the same movie generator', async ({ page }) => {
   await page.goto('/#/generators/hologram')
+  await page.getByText('Particles and trajectories', { exact: true }).click()
   await page.getByText('Import trajectory CSV', { exact: true }).click()
   const input = page.getByLabel('Trajectory CSV', { exact: true })
   await input.setInputFiles({ name: 'invalid.csv', mimeType: 'text/csv', buffer: Buffer.from('x,y,z\n1,2,3') })

@@ -33,9 +33,37 @@ uv run pytest -q -m slow
 4. Supply a known-answer test. Render the small preset twice and compare the output checksums, read back the advertised formats, and assert at least one measurable result against ground truth. Exercise `synthdata describe`, preset export and generation through the installed CLI. If the generator implements a recoverability check, exercise that operation and its failure result as well.
 5. Add a catalog page with an example field, its mask or other truth artifact, the matching identifier, and a measured result. Link the page from the README. Include settings, default output format and any feature the reference pipeline leaves unmeasured.
 
-The browser reads the Python registry. On the generator class, set `title`, `description`, and searchable `tags`. To show a real output image, put it in `web/public/gallery/` and set `thumbnail` to its `/gallery/...` URL and `thumbnail_alt` to a description of the field. To expose a numeric control, add its dotted design `path` and human-readable `label` to `quick_settings`. Every preset can also be edited as JSON. A newly registered generator with no display metadata appears under its name.
-
 When implementing `generate`, call its optional `progress(completed, total)` callback after each completed site or comparable unit of work. The local worker uses these checkpoints to report progress, pause, and cancel a run. Allow exceptions from the callback to leave the render loop so the service can stop and clean up.
+
+### Describe the generator in the catalog
+
+Place a `catalog.json` file in the generator's package. Its `applications` list names the measurements or analyses a user wants to perform. Reuse an existing label when it fits so users see the generators together. Use `tags` for topics such as `Fluorescence` and `Time series`. For example, a minimal catalog definition for the particle-tracking renderer could look like this.
+
+```json
+{
+  "title": "Particle tracking",
+  "description": "Track particles through binding and release in fluorescence movies.",
+  "applications": ["Trajectory analysis", "Particle characterization"],
+  "tags": ["Fluorescence", "Time series"],
+  "editor": {
+    "groups": [
+      {
+        "title": "Acquisition",
+        "fields": [
+          {"path": "frames", "label": "Frames", "quick": true},
+          {"path": "frame_interval_s", "label": "Frame interval (s)"}
+        ]
+      }
+    ]
+  }
+}
+```
+
+Attach the definition to the registered class with `@catalog_from_json(Path(__file__).with_name("catalog.json"))` from `synthdata.core.catalog`. Add a sample output to `web/public/gallery/` and set `thumbnail` and `thumbnail_alt` in the definition to display it. The registry supplies the catalog and application filters. Changing labels, field order or groups only requires editing the JSON and restarting the service.
+
+Field paths refer to keys in the design, including nested keys such as `plate.sites_per_well`. Put units in labels. Studio reads types, enum choices, and numeric bounds from the generator's settings schema. The first group opens by default. Use `quick: true` to expose a numeric field through the existing `quick_settings` API. [Particle-tracking definition](src/synthdata/generators/particle_tracking/catalog.json)
+
+A custom UI can be registered as a Studio extension and selected with `editor.extension`. Studio then uses that component for the controls. Holography uses this for its particle populations, optical calibration and trajectory CSV import. Every editor supports full design JSON. The Python generator implements the simulation and validates the submitted design. [Holography definition](src/synthdata/generators/hologram/catalog.json) · [Studio extension registration](web/src/Studio.tsx)
 
 ## Submit a pull request
 
