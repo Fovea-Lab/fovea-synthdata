@@ -18,7 +18,7 @@ from pydantic import BaseModel
 
 from synthdata import sdk
 from synthdata.core.generator import SENTINEL
-from synthdata.core.provenance import MANIFEST_NAME, read_manifest
+from synthdata.core.provenance import MANIFEST_NAME, read_manifest, sha256_file
 
 
 class QueueFull(RuntimeError):
@@ -50,6 +50,7 @@ class _Job:
     design: BaseModel
     writer: str | None
     owner: FileLock
+    parent: tuple[Path, str] | None = None
 
 
 def _set_state(run: Path, state: str) -> None:
@@ -84,6 +85,41 @@ class RunService:
         writers = sdk.describe_generator(model.generator)["writers"]
         if writer is not None and writer not in writers:
             raise ValueError(f"Unknown writer {writer!r}. Available writers: {', '.join(writers)}")
+        return self._enqueue(model, writer, uuid4().hex)
+
+    def extend_hologram(self, run_id: str, target_frames: int) -> dict:
+        from synthdata.generators.hologram.continuation import extension_design
+
+        run, _ = self._ready(run_id)
+        parent = run / "dataset"
+        digest = sha256_file(parent / MANIFEST_NAME)
+        design = extension_design(parent, target_frames)
+        # Separate server processes may handle duplicate clicks or a timed-out
+        # request. Publish the intended run ID before enqueueing that request.
+        record = run / f"extend-{target_frames}.json"
+        with FileLock(run / f"extend-{target_frames}.lock"):
+            if record.is_file():
+                request = json.loads(record.read_text())
+                if request["parent_sha256"] != digest:
+                    raise ValueError("the source run changed since its continuation request")
+                child_id = request["id"]
+                try:
+                    existing = self.status(child_id)
+                except KeyError:
+                    pass  # The owner stopped or the queue was full before admitting this job.
+                else:
+                    if existing["status"] not in {"failed", "cancelled"}:
+                        return existing
+                    child_id = uuid4().hex
+            else:
+                child_id = uuid4().hex
+            temporary = record.with_suffix(".tmp")
+            temporary.write_text(json.dumps({"id": child_id, "parent_sha256": digest}))
+            temporary.replace(record)
+            return self._enqueue(design, None, child_id, parent=(parent, digest))
+
+    def _enqueue(self, model: BaseModel, writer: str | None, run_id: str, *,
+                 parent: tuple[Path, str] | None = None) -> dict:
         with self.queue:
             if self.closing.is_set():
                 raise QueueFull("Generation service is shutting down.")
@@ -94,13 +130,13 @@ class RunService:
                     job.owner.release()
             if len(self.pending) + self.active >= self.capacity:
                 raise QueueFull("Generation queue is full. Retry once a run finishes.")
-            run = self.root / uuid4().hex
+            run = self.root / run_id
             run.mkdir(parents=True, mode=0o700)
             owner = FileLock(run / "worker.lock", thread_local=False)
             owner.acquire()
             try:
                 _set_state(run, "queued")
-                self.pending[run.name] = _Job(run, model, writer, owner)
+                self.pending[run.name] = _Job(run, model, writer, owner, parent)
                 if self.worker is None:
                     self.worker = Thread(target=self._work, name="synthdata", daemon=True)
                     self.worker.start()
@@ -173,8 +209,18 @@ class RunService:
         partial = run / "partial"
         try:
             self._checkpoint(run)
-            sdk.generate(job.design, partial, writer=job.writer, workers=1,
-                         progress=lambda done, total: self._checkpoint(run, (done, total)))
+            def progress(done, total):
+                self._checkpoint(run, (done, total))
+
+            if job.parent is None:
+                sdk.generate(job.design, partial, writer=job.writer, workers=1, progress=progress)
+            else:
+                parent, digest = job.parent
+                if sha256_file(parent / MANIFEST_NAME) != digest:
+                    raise ValueError("the source hologram changed after continuation was queued")
+                manifest = sdk.extend_hologram(parent, job.design.frames, partial, workers=1, progress=progress)
+                if manifest.extra["parent_manifest_sha256"] != digest:
+                    raise ValueError("the source hologram changed while extending its recording")
             while True:
                 self._checkpoint(run)
                 with FileLock(run / "state.lock"):
@@ -223,7 +269,10 @@ class RunService:
             paths = sorted(path for path in manifest.files if path != SENTINEL)
             if (run / "checked").is_file():
                 paths.extend(["check/report.json", "check/report.md"])
-            return {"id": run.name, "status": "succeeded", "artifacts": [MANIFEST_NAME, *paths]}
+            result = {"id": run.name, "status": "succeeded", "artifacts": [MANIFEST_NAME, *paths]}
+            if manifest.generator == "hologram" and "extension" in manifest.extra:
+                result["extension"] = manifest.extra["extension"]
+            return result
         return None
 
     def _status_locked(self, run: Path) -> dict:

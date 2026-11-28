@@ -1,0 +1,28 @@
+generator: hologram
+seed: 29
+frames: 3
+fps: 15
+width_px: 96
+height_px: 96
+sampling: field_of_view
+field_width_um: 24
+depth_um: 35
+focus_z_um: -10
+match_diameters: true
+populations:
+  - material: silicone oil
+    count: 2
+    shape: sphere
+    diameter_min_um: 1.3
+    diameter_max_um: 2.1
+    index_min: 1.405
+    index_max: 1.410
+    density_contrast_kg_m3: -30
+  - material: hydrated protein aggregate
+    count: 2
+    shape: sphere
+    diameter_min_um: 1.3
+    diameter_max_um: 2.1
+    index_min: 1.350
+    index_max: 1.380
+    density_contrast_kg_m3: 30

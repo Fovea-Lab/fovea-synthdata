@@ -108,3 +108,19 @@
 }
 .studio .studio-schema { display: inline-block; margin-top: .4rem; font-size: .83rem; color: var(--studio-muted); text-underline-offset: 3px; }
 .studio-graph[data-vertical="true"] { height: 245px; }
+.hologram-controls { margin-bottom: 1.15rem; }
+.hologram-controls .holo-dimensions, .hologram-controls .holo-help { color: var(--studio-muted); font-size: .84rem; line-height: 1.5; }
+.hologram-controls .holo-group { border-top: 1px solid var(--studio-line); padding-top: .8rem; margin-top: .8rem; }
+.hologram-controls details > summary { cursor: pointer; }
+.hologram-controls .holo-population { min-width: 0; margin: .8rem 0; border: 1px solid var(--studio-line); border-radius: 6px; padding: .65rem .9rem; }
+.holo-population legend { font-weight: 600; font-size: .9rem; }
+.holo-population .studio-fields { margin: .4rem 0 .8rem; }
+.hologram-controls details details { margin: .8rem 0; font-size: .84rem; }
+.hologram-controls .holo-check { display: flex; align-items: center; gap: .5rem; }
+.holo-check input { width: auto; min-height: 0; accent-color: var(--studio-rust); }
+.hologram-controls .holo-help { margin: .55rem 0; }
+.hologram-controls input[type=file] { padding: .4rem; overflow: hidden; }
+.holo-imported p { margin: .7rem 0; }
+
+.studio-extension { border-top: 1px solid var(--studio-line); margin-top: 1rem; padding-top: 1rem; display: flex; gap: .75rem; align-items: end; flex-wrap: wrap; }
+.studio-extension p { flex-basis: 100%; }

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { getPreset, previewDesign, startRun, validateDesign, type Design, type GeneratorDetail } from './api'
+import { extendRun, getPreset, previewDesign, startRun, validateDesign, type Design, type GeneratorDetail, type Run } from './api'
 import DesignControls, { parseDraft } from './DesignControls'
+import HologramControls from './HologramControls'
 import { DatasetRun, errorMessage, recallRun, rememberRun } from './DatasetRun'
 import './studio.css'
 
@@ -119,7 +120,9 @@ function Editor({ generator, preset, writer, onWriterChange, onSubmit, pendingRu
     <div className="studio-columns">
       <section className="studio-panel" aria-labelledby="settings-heading"><div className="studio-panel-body">
         <h2 id="settings-heading">Design settings</h2>
-        {design && <DesignControls design={design} fields={generator.quick_settings} onEdit={value => edit(JSON.stringify(value, null, 2))} />}
+        {design && (generator.name === 'hologram'
+          ? <HologramControls design={design} schema={generator.settings_schema} onEdit={value => edit(JSON.stringify(value, null, 2))} />
+          : <DesignControls design={design} fields={generator.quick_settings} onEdit={value => edit(JSON.stringify(value, null, 2))} />)}
         <details className="studio-details" open={!preset || undefined}>
           <summary>Edit full design JSON</summary>
           <textarea aria-label="Full design JSON" spellCheck={false} value={draft} onChange={event => edit(event.target.value)} />
@@ -200,12 +203,12 @@ function GeneratorWorkspace({ generator }: { generator: GeneratorDetail }) {
     }
   }, [id])
 
-  async function submit(design: Design, format: string) {
+  async function beginRun(request: () => Promise<Run>) {
     if (pendingRequest.current || pending) return
     pendingRequest.current = true
     setPending(true)
     try {
-      const run = await startRun(design, format)
+      const run = await request()
       rememberRun(generator.name, run.id)
       newRun.current = run.id
       setId(run.id)
@@ -228,8 +231,8 @@ function GeneratorWorkspace({ generator }: { generator: GeneratorDetail }) {
         <select value={preset} onChange={event => setPreset(event.target.value)}>{generator.presets.map(name => <option value={name} key={name}>{shortPreset(name)}</option>)}</select>
       </label>}
     </div>
-    <PresetEditor key={preset} generator={generator} preset={preset} writer={writer} onWriterChange={setWriter} onSubmit={submit} pendingRun={pending} />
-    {id && <DatasetRun key={id} id={id} checkable={generator.capabilities.includes('check')} progressUnit={generator.capabilities.includes('animation') ? 'frames' : 'sites'} onPending={setPending} />}
+    <PresetEditor key={preset} generator={generator} preset={preset} writer={writer} onWriterChange={setWriter} onSubmit={(design, format) => beginRun(() => startRun(design, format))} pendingRun={pending} />
+    {id && <DatasetRun key={id} id={id} checkable={generator.capabilities.includes('check')} progressUnit={generator.capabilities.includes('animation') ? 'frames' : 'sites'} onPending={setPending} onExtend={target => beginRun(() => extendRun(id, target))} />}
   </section>
 }
 

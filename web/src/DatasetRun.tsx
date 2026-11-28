@@ -49,8 +49,29 @@ function Files({ run }: { run: Run }) {
   </section>
 }
 
-export function DatasetRun({ id, checkable, progressUnit, onPending }: {
+function ExtendMovie({ settings, onExtend }: { settings: NonNullable<Run['extension']>; onExtend: (target: number) => Promise<void> }) {
+  const [target, setTarget] = useState(String(settings.frames + Math.max(1, Math.round(settings.fps))))
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState('')
+  const frames = Number(target)
+  async function extend() {
+    setPending(true)
+    setError('')
+    try { await onExtend(frames) } catch (reason) { setError(errorMessage(reason)) } finally { setPending(false) }
+  }
+  return <section className="studio-extension" aria-label="Movie continuation">
+    <p className="studio-muted">Current movie · {settings.frames} frames at {settings.fps} Hz</p>
+    <label>Total frames after extension<input type="number" step={1} min={settings.frames + 1} value={target}
+      onChange={e => setTarget(e.target.value)} /></label>
+    <button type="button" className="studio-btn" disabled={pending || !Number.isSafeInteger(frames) || frames <= settings.frames}
+      onClick={extend}>{pending ? 'Extending…' : 'Extend movie'}</button>
+    {error && <p className="studio-notice" role="alert">{error}</p>}
+  </section>
+}
+
+export function DatasetRun({ id, checkable, progressUnit, onPending, onExtend }: {
   id: string; checkable: boolean; progressUnit: 'frames' | 'sites'; onPending: (pending: boolean) => void
+  onExtend: (target: number) => Promise<void>
 }) {
   const [run, setRun] = useState<Run | null>(null)
   const [pollError, setPollError] = useState('')
@@ -151,6 +172,7 @@ export function DatasetRun({ id, checkable, progressUnit, onPending }: {
             <pre>{JSON.stringify(report, null, 2)}</pre></details>}
           {checkError && <p className="studio-notice" role="alert">{checkError}</p>}
         </div>}
+        {run.extension && <ExtendMovie settings={run.extension} onExtend={onExtend} />}
         <Files run={run} />
       </>}
     </div>

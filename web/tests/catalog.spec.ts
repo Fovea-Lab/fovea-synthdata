@@ -5,13 +5,14 @@ test('search the live catalog, clear a miss, and open a generator on mobile', as
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
   const cards = page.locator('.catalog-card')
-  await expect(cards).toHaveCount(4)
+  await expect(cards).toHaveCount(5)
   for (const image of await cards.locator('img').all()) {
     await expect.poll(() => image.evaluate(element => (element as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
   }
   const search = page.getByRole('searchbox', { name: 'Search generators' })
   await search.fill('tracking')
-  await expect(cards.locator('h2')).toHaveCount(2)
+  await expect(cards).toHaveCount(3)
+  await expect(page.locator('a[href="#/generators/hologram"]')).toBeVisible()
   await expect(page.locator('a[href="#/generators/cell_lineage"]')).toBeVisible()
   await expect(page.locator('a[href="#/generators/particle_tracking"]')).toBeVisible()
   await search.fill('nuclei')

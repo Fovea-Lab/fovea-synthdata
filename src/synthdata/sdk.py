@@ -162,6 +162,15 @@ def check(dataset: str | Path, *, write: bool = True) -> CellReport | ParticleRe
         return gen.check(path, write=write)
 
 
+def extend_hologram(dataset: str | Path, target_frames: int, out: str | Path, *,
+                    workers: int = 1, progress: ProgressFn | None = None) -> Manifest:
+    """Append camera frames from a completed generated population into a child dataset."""
+    from synthdata.generators.hologram.continuation import publish_extension
+
+    with _dependencies("hologram"):
+        return publish_extension(dataset, target_frames, out, workers=workers, progress=progress)
+
+
 def report(dataset: str | Path, out: str | Path | None = None, *,
            sections: list[str] | None = None, overwrite: bool = False) -> ReportResult:
     """Build an HTML truth report for a generator that supports reporting."""

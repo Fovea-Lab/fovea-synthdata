@@ -11,7 +11,7 @@ import uvicorn
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from synthdata import __version__, sdk
 from synthdata.service import QueueFull, RunNotReady, RunService, preview_png, validate
@@ -26,6 +26,16 @@ class GenerationRequest(DesignRequest):
     writer: str | None = None
 
 
+class ExtensionRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    target_frames: int = Field(strict=True, ge=1)
+
+
+class ExtensionInfo(BaseModel):
+    frames: int
+    fps: float
+
+
 class RunProgress(BaseModel):
     completed: int
     total: int
@@ -37,6 +47,7 @@ class Job(BaseModel):
     artifacts: list[str] | None = None
     error: str | None = None
     progress: RunProgress | None = None
+    extension: ExtensionInfo | None = None
 
 
 def _web_directory() -> Path:
@@ -106,6 +117,11 @@ def create_app(root: Path | None = None) -> FastAPI:
     def generate(payload: GenerationRequest, request: Request) -> dict:
         """Queue a dataset and return its run ID."""
         return request.app.state.runs.submit(payload.design, payload.writer)
+
+    @app.post("/runs/{run_id}/extend", status_code=202, response_model=Job, response_model_exclude_none=True)
+    def extend_hologram(run_id: str, payload: ExtensionRequest, request: Request) -> dict:
+        """Return the child hologram run for a requested total frame count."""
+        return request.app.state.runs.extend_hologram(run_id, payload.target_frames)
 
     @app.get("/runs/{run_id}", response_model=Job, response_model_exclude_none=True)
     def run_status(run_id: str, request: Request) -> dict:

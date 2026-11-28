@@ -1,4 +1,4 @@
-"""Exercise the installed wheel with its four generator extras, API and MCP."""
+"""Exercise the installed wheel with its five generator extras, API and MCP."""
 
 import asyncio
 import base64
@@ -36,6 +36,9 @@ def cli(*args):
 
 def edit_design(design):
     """Keep short, nonempty fields with the same distributions as the public presets."""
+    if design["generator"] == "hologram":
+        design.update(frames=3, width_px=32, height_px=24, sampling="pixel_size", pixel_size_um=.45)
+        return
     if design["generator"] in {"cell_lineage", "particle_tracking"}:
         return  # Their small presets already generate short movies.
     design["plate"]["sites_per_well"] = 1
@@ -117,7 +120,7 @@ async def verify_web_bundle(http):
     for path in assets:
         assert (await http.get(path)).raise_for_status().content
     catalog = (await http.get("/catalog")).raise_for_status().json()
-    assert {row["name"] for row in catalog} >= {"cell_plate", "particle_plate", "cell_lineage", "particle_tracking"}
+    assert {row["name"] for row in catalog} >= {"cell_plate", "particle_plate", "cell_lineage", "particle_tracking", "hologram"}
     for row in catalog:
         if row["thumbnail"]:
             thumbnail = (await http.get(row["thumbnail"])).raise_for_status()
@@ -167,19 +170,29 @@ async def exercise(name, root, http, session):
     manifests = [json.loads((out / "manifest.json").read_text()) for out in (sdk_out, cli_out)]
     manifests += [json.loads(await http_download("manifest.json")),
                   json.loads(await mcp_download(session, mcp_id, "manifest.json"))]
-    for manifest in manifests:
+    for interface, manifest in zip(("SDK", "CLI", "HTTP", "MCP"), manifests, strict=True):
         assert (manifest["generator"], manifest["writer"], manifest["seed"]) == (name, "tiff", design["seed"])
         assert manifest["synthdata_version"] == version("fovea-synthdata")
         assert manifest["design_sha256"] == expected.design_sha256
-        assert manifest["extra"] == expected.extra and manifest["files"] == expected.files
+        assert manifest["extra"] == expected.extra, (name, interface, manifest["extra"], expected.extra)
+        mismatches = [path for path in set(manifest["files"]) | set(expected.files)
+                      if manifest["files"].get(path) != expected.files.get(path)]
+        assert not mismatches, (name, interface, sorted(mismatches))
     tiffs = [path for path in expected.files if path.endswith(".tif")]
-    assert any(path.startswith("images/") for path in tiffs)
-    if name in {"cell_lineage", "particle_tracking"}:
+    if name == "hologram":
+        assert tiffs == ["movie.tif"]
+        metadata = json.loads((sdk_out / "calibration.json").read_text())
+        assert (metadata["width"], metadata["height"], metadata["frames"]) == (32, 24, 3)
+        assert metadata["pixel_size_um"] == .45
+        truth = ["truth/particles.csv", "calibration.json"]
+    elif name in {"cell_lineage", "particle_tracking"}:
+        assert any(path.startswith("images/") for path in tiffs)
         truth = ["truth/tracks.csv", "acquisition.json"]
         if name == "cell_lineage":
             assert "truth/labels.tif" in tiffs
             truth.append("truth/lineage.csv")
     else:
+        assert any(path.startswith("images/") for path in tiffs)
         assert any(path.startswith(("masks/", "truth/labels/")) for path in tiffs)
         truth = ["truth/images.parquet"]
     for path in [*tiffs, "design.yaml", *truth]:
@@ -201,7 +214,7 @@ async def main():
                 async with stdio_client(server) as (read, write), ClientSession(read, write) as session:
                     async with asyncio.timeout(300):
                         await session.initialize()
-                        for name in ("particle_plate", "cell_plate", "particle_tracking", "cell_lineage"):
+                        for name in ("particle_plate", "cell_plate", "particle_tracking", "cell_lineage", "hologram"):
                             await exercise(name, root, http, session)
 
 

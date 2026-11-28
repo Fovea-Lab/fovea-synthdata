@@ -24,6 +24,7 @@ export interface Run {
   status: 'queued' | 'running' | 'pausing' | 'paused' | 'cancelling' | 'cancelled' | 'failed' | 'succeeded'
   progress?: { completed: number; total: number }
   artifacts?: string[]
+  extension?: { frames: number; fps: number }
   error?: string
 }
 
@@ -63,6 +64,8 @@ export const validateDesign = (design: Design) => json<unknown>('/validate', pos
 export const previewDesign = async (design: Design, animated: boolean) =>
   (await request(animated ? '/preview/animation' : '/preview', post({ design }))).blob()
 export const startRun = (design: Design, writer: string) => json<Run>('/runs', post({ design, writer }))
+export const extendRun = (id: string, targetFrames: number) =>
+  json<Run>(`/runs/${encodeURIComponent(id)}/extend`, post({ target_frames: targetFrames }))
 export const getRun = (id: string, signal?: AbortSignal) => json<Run>(`/runs/${encodeURIComponent(id)}`, { signal })
 export const controlRun = (id: string, action: RunAction) => json<Run>(`/runs/${encodeURIComponent(id)}/${action}`, { method: 'POST' })
 export const checkRun = (id: string) => json<Record<string, unknown>>(`/runs/${encodeURIComponent(id)}/check`, { method: 'POST' })

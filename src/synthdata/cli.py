@@ -116,6 +116,20 @@ def generate(
 
 
 @app.command()
+def extend_hologram(
+    dataset: Path = typer.Argument(..., exists=True, file_okay=False),
+    target_frames: int = typer.Option(..., "--target-frames", min=1, help="Total frames in the longer recording."),
+    out: Path = typer.Option(..., "-o", "--out", help="Folder for the extended recording."),
+) -> None:
+    """Continue a generated hologram recording from its last frame."""
+    try:
+        sdk.extend_hologram(dataset, target_frames, out)
+    except (GenerationError, ValueError, ImportError, OSError) as exc:
+        _fail(str(exc), 1)
+    typer.echo(f"Extended hologram to {target_frames} frames in {out}")
+
+
+@app.command()
 def preview(
     design: Path = typer.Argument(..., exists=True, dir_okay=False),
     out: Path = typer.Option(Path("preview.png"), "-o", "--out"),
