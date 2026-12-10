@@ -25,6 +25,7 @@ cell_plate = ["fovea-synthdata[particle_plate]"]
 particle_tracking = ["pillow>=10", "tifffile>=2024.1"]
 cell_lineage = ["fovea-synthdata[particle_tracking]", "scipy>=1.13"]
 confocal_beads = ["pillow>=10", "scipy>=1.13", "tifffile>=2024.1"]
+confocal_cell = ["pillow>=10", "scipy>=1.13", "scikit-image>=0.24", "tifffile>=2024.1"]
 hologram = ["pylorenzmie==3.4.0", "pillow>=10", "tifffile>=2024.1", "filelock>=3.16,<4"]
 report = [
   "fovea-synthdata[particle_plate]", "altair>=6.3,<7", "vl-convert-python>=1.9,<1.10",

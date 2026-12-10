@@ -1,0 +1,11 @@
+# A single spread cell with a depth-separated actin bundle crossing the basal network in XY.
+generator: confocal_cell
+seed: 37
+actin_lateral_fwhm_um: 0.24
+actin_axial_fwhm_um: 0.57
+myosin_lateral_fwhm_um: 0.29
+myosin_axial_fwhm_um: 0.69
+actin_electrons_per_source_voxel: 260
+myosin_electrons_per_focus: 3200
+background_electrons: 18
+read_noise_electrons: 1.5

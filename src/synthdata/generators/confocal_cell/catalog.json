@@ -1,0 +1,31 @@
+{
+  "title": "Confocal single cell",
+  "description": "Trace F-actin bundles and assign myosin II foci in a two-channel whole-cell z-stack with 3D ground truth.",
+  "applications": ["Cell phenotyping", "3D localization"],
+  "tags": ["Microscopy", "Confocal", "Fluorescence", "3D", "Cytoskeleton"],
+  "thumbnail": "/gallery/confocal_cell.png",
+  "thumbnail_alt": "Synthetic confocal projections of one spread cell. Green actin bundles span the cell and magenta myosin foci lie along selected bundles.",
+  "editor": {
+    "groups": [
+      {
+        "title": "Signal and noise",
+        "fields": [
+          {"path": "actin_electrons_per_source_voxel", "label": "Actin signal (electrons per source voxel)", "quick": true},
+          {"path": "myosin_electrons_per_focus", "label": "Myosin signal (electrons per focus)", "quick": true},
+          {"path": "background_electrons", "label": "Background (electrons per sample)"},
+          {"path": "read_noise_electrons", "label": "RMS read noise (electrons)"},
+          {"path": "seed", "label": "Random seed"}
+        ]
+      },
+      {
+        "title": "Point spread functions",
+        "fields": [
+          {"path": "actin_lateral_fwhm_um", "label": "Actin lateral FWHM (µm)"},
+          {"path": "actin_axial_fwhm_um", "label": "Actin axial FWHM (µm)"},
+          {"path": "myosin_lateral_fwhm_um", "label": "Myosin lateral FWHM (µm)"},
+          {"path": "myosin_axial_fwhm_um", "label": "Myosin axial FWHM (µm)"}
+        ]
+      }
+    ]
+  }
+}
