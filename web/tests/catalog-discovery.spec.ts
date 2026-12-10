@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 
 test('combine catalog filters and retain them on return, refresh and a mobile deep link', async ({ page }) => {
   await page.goto('/')
+  const catalogSize = (await (await page.request.get('/catalog')).json()).length
   await page.getByRole('button', { name: 'Trajectory analysis' }).click()
   await expect(page.locator('.catalog-card')).toHaveCount(3)
   await page.getByLabel('Topic', { exact: true }).selectOption('Particles')
@@ -29,11 +30,12 @@ test('combine catalog filters and retain them on return, refresh and a mobile de
   await expect(page.locator('.catalog-card').first()).toHaveAccessibleName('Open Particle tracking')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await page.getByRole('button', { name: 'Clear filters' }).click()
-  await expect(page.locator('.catalog-card')).toHaveCount(5)
+  await expect(page.locator('.catalog-card')).toHaveCount(catalogSize)
   await expect(page.getByLabel('Application', { exact: true })).toHaveValue('')
 })
 
 test('discover an added generator from application and topic metadata', async ({ page }) => {
+  const catalogSize = (await (await page.request.get('/catalog')).json()).length
   await page.route('**/catalog', async route => {
     const response = await route.fetch()
     const generators = await response.json()
@@ -51,5 +53,5 @@ test('discover an added generator from application and topic metadata', async ({
   await page.getByRole('searchbox').fill('missing')
   await expect(page.getByRole('heading', { name: 'No matching generators' })).toBeVisible()
   await page.getByRole('button', { name: 'Show all generators' }).click()
-  await expect(page.locator('.catalog-card')).toHaveCount(6)
+  await expect(page.locator('.catalog-card')).toHaveCount(catalogSize + 1)
 })

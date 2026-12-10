@@ -10,6 +10,7 @@ The first public version is a static Fovea Lab gallery. Every generator has a sh
 | Cell Painting plate | Switch between DNA and AGP in the same field. | Four wells of channel TIFFs, nucleus and cell masks, plate and acquisition metadata, and Parquet truth |
 | Particle tracking | Compare bright and dim views of the same particles and their true paths. | Bright and dim TYX TIFF stacks, track and binding truth CSV, and acquisition JSON |
 | Cell lineage | Watch phase contrast beside track-ID labels and a parent–daughter tree. | Phase-contrast TYX TIFF, label TIFF, observation and lineage CSVs, and acquisition JSON |
+| Confocal bead z-stack | Compare three projections on a common physical scale. | ZYX OME-TIFF, acquisition metadata and bead positions in micrometers |
 | Holographic microscopy | Play short excerpts of the rendered inline hologram. | Raw uint16 TYX TIFF, calibration JSON, and per-frame 3D particle states CSV |
 
 The installed app and static build share a React catalog and the same Python registry. The build calls `sdk.catalog()`, reads writers and capabilities from `sdk.describe_generator()`, validates the same design JSON the CLI and API accept, and generates examples with the SDK. Plate tours show TIFFs already in their example. The movie renderers and static contact sheets use the example designs.
@@ -36,7 +37,7 @@ The static build stages output before replacing the prior gallery. It records th
 
 A registered generator needs a same-named package extra, a bounded `small` preset, an SDK preview, a default writer, and ground truth under `truth/` or `masks/`. The gallery derives its card, install instructions, ZIP, available writers, and advertised truth files. An animation capability enables a click-to-play movie. Other entries get the SDK’s static contact sheet unless they have a curated field or channel tour. An optional entry in `scripts/gallery_examples.json` adds a preview description, alternate text, a writer override, and attribution. Put referenced thumbnails in `web/public` at the catalog paths.
 
-For example, registering the confocal bead z-stack with its `small` preset adds a projection preview, an OME-TIFF ZIP with XYZ truth, and the `confocal_beads` install extra through the same build path. The generator implementation comes from its own branch.
+The [confocal bead generator](generators/confocal-beads.md) uses this path for its projection preview, OME-TIFF ZIP with XYZ truth and `confocal_beads` install extra.
 
 ### Check the site and downloads
 
@@ -46,7 +47,7 @@ Each example includes a downloadable SHA-256 list for its ZIP, JSON design, and 
 
 ## Match the package release
 
-The public `0.1.0` wheel has the two plate generators. This branch still uses the baseline version until integration updates it. Use the local checkout build above during review. [PyPI release files](https://pypi.org/project/fovea-synthdata/0.1.0/#files)
+The [0.1.0 wheel](https://pypi.org/project/fovea-synthdata/0.1.0/#files) contains the two plate generators. Version 0.2.0 includes all six generators and the local Studio. The [public gallery](https://fovea-lab.github.io/fovea-synthdata/) serves the latest deployed release.
 
 The integration checkout coordinates package version, authorship metadata, CI, and release. Build and verify the wheel and gallery from the same clean revision and lockfile. The release build reads the matched version from package metadata and displays `fovea-synthdata[EXTRA]==VERSION` commands, a link to that PyPI release, and the source revision.
 

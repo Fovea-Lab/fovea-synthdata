@@ -5,8 +5,11 @@ test('search the live catalog, clear a miss, and open a generator on mobile', as
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
   const cards = page.locator('.catalog-card')
-  await expect(cards).toHaveCount(5)
+  const catalog = await (await page.request.get('/catalog')).json()
+  await expect(cards).toHaveCount(catalog.length)
+  await expect(page.getByRole('link', { name: 'Open Confocal bead z-stack' })).toBeVisible()
   for (const image of await cards.locator('img').all()) {
+    await image.scrollIntoViewIfNeeded()
     await expect.poll(() => image.evaluate(element => (element as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
   }
   const search = page.getByRole('searchbox', { name: 'Search generators' })

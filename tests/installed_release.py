@@ -12,7 +12,8 @@ import sysconfig
 import tempfile
 import time
 from contextlib import contextmanager
-from importlib.metadata import version
+from importlib.metadata import metadata, version
+from importlib.resources import files
 from pathlib import Path
 
 import httpx
@@ -215,6 +216,12 @@ async def exercise(name, root, http, session):
 
 
 async def main():
+    package = files("synthdata")
+    citation = yaml.safe_load(package.joinpath("CITATION.cff").read_text(encoding="utf-8"))
+    assert citation["version"] == version("fovea-synthdata")
+    lead = citation["authors"][0]
+    assert metadata("fovea-synthdata")["Author"].split(",")[0] == f"{lead['given-names']} {lead['family-names']}"
+    assert package.joinpath("methods.md").is_file()
     with tempfile.TemporaryDirectory(prefix="synthdata-release-") as directory:
         root = Path(directory)
         server = StdioServerParameters(command=executable("synthdata-mcp"),

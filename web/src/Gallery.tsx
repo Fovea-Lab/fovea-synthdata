@@ -199,6 +199,7 @@ print(manifest.design_sha256)`}</Command>
 
     {demo.references.length > 0 && <section className="gallery-reproduce" aria-labelledby="references-title">
       <h2 id="references-title">Methods and code attribution</h2>
+      <p><a href={`${build.repository}/blob/${build.release ? build.revision : 'main'}/docs/methods.md`}>Simulation assumptions, validation limits and sources</a></p>
       <ul className="gallery-references">
         {demo.references.map(reference => <li key={reference.url}>
           <span>{reference.kind}</span>
@@ -251,6 +252,7 @@ function InstallPage({ data }: { data: GalleryData }) {
       <p>Source revision <code className="gallery-revision">{build.revision}</code></p>
       <ul className="gallery-install-links">
         <li><a href={build.release ? source : build.repository}>Source repository</a></li>
+        <li><a href={`${build.repository}/blob/${build.release ? build.revision : 'main'}/CITATION.cff`}>Software citation</a></li>
         <li><a href={siteAsset('LICENSE.txt')}>Project license</a></li>
         <li><a href={siteAsset('assets/third-party-licenses.json')}>Browser bundle license notices</a></li>
         <li><a href={siteAsset('SHA256SUMS')} download>Gallery SHA-256 checksums</a></li>

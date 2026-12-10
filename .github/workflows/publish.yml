@@ -7,7 +7,27 @@ permissions:
   contents: read
 
 jobs:
+  source:
+    if: github.repository == 'Fovea-Lab/fovea-synthdata'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require a release commit on main and matching project version
+        run: |
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+          python - <<'PY'
+          import os, tomllib
+          from pathlib import Path
+          version = tomllib.loads(Path("pyproject.toml").read_text())["project"]["version"]
+          if os.environ["GITHUB_REF_NAME"] != f"v{version}":
+              raise SystemExit(f"Tag must match version {version}")
+          PY
+
   check:
+    needs: source
     uses: ./.github/workflows/check.yml
 
   publish:
@@ -33,3 +53,16 @@ jobs:
               version = email.message_from_bytes(archive.read(metadata))["Version"]
           assert os.environ["GITHUB_REF_NAME"] == f"v{version}", f"Wheel version: {version}"
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
+
+  gallery:
+    needs: publish
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      pages: write
+      id-token: write
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4

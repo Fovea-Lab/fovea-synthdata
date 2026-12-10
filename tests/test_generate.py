@@ -25,7 +25,13 @@ def test_generate_tiff_layout_and_truth(small_design, tmp_path):
     out = tmp_path / "ds"
     assert is_complete(out) and read_manifest(out) == m
     assert calls[-1] == (64, 64) and len(calls) == 64
-    assert m.extra == {"n_images": 64, "n_wells": 32, "n_particles": m.extra["n_particles"]}
+    assert m.extra == {
+        "n_images": 64, "n_wells": 32, "n_particles": m.extra["n_particles"],
+        "citation": {
+            "software": f"https://github.com/Fovea-Lab/fovea-synthdata/blob/v{m.synthdata_version}/CITATION.cff",
+            "methods": f"https://github.com/Fovea-Lab/fovea-synthdata/blob/v{m.synthdata_version}/docs/methods.md",
+        },
+    }
     platemap = pd.read_csv(out / "platemap.csv")
     assert list(platemap.columns) == ["plate", "well", "row", "col", "condition", "role", "replicate"]
     assert len(platemap) == 32

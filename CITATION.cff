@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+type: software
+title: Fovea SynthData
+message: "Please cite the software version you used and the relevant simulation methods listed in docs/methods.md."
+authors:
+  - family-names: Molaei
+    given-names: Mehdi
+    affiliation: Fovea Lab
+  - name: Fovea Lab
+version: "0.2.0"
+repository-code: "https://github.com/Fovea-Lab/fovea-synthdata"
+license: Apache-2.0
+abstract: "Seeded microscopy simulations with quantitative ground truth for testing image-analysis pipelines."
