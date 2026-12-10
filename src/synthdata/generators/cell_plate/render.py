@@ -16,6 +16,7 @@ from synthdata.core.rng import stream
 from synthdata.generators.cell_plate import channels as marker
 from synthdata.generators.cell_plate.cells import SitePlan, _paint, rasterise, rasterise_fine, sample_cells
 from synthdata.generators.cell_plate.design import CellPlateDesign, Phenotype
+from synthdata.generators.cell_plate.layer import Layer, simulate_layer
 from synthdata.generators.cell_plate.layout import WellSlot
 from synthdata.generators.cell_plate.qc import SiteDefect, debris_mask, qc_row
 from synthdata.generators.cell_plate.well_effects import draw_well
@@ -25,6 +26,7 @@ NS_CELLS = 10
 NS_CHANNEL = 11
 NS_NOISE = 12
 NS_APPEARANCE = 13
+NS_LAYER = 14
 SUPERSAMPLE = marker.SUPERSAMPLE
 
 
@@ -78,7 +80,17 @@ def _crop(cell, shape, ss, rng, ownership: np.ndarray | None) -> marker.Crop | N
     return marker.Crop(cell, ss, rs, cs, body, nuclei, rng)
 
 
-def render_ideal(plan: SitePlan, design: CellPlateDesign, rng, shape: tuple[int, int]) -> dict[str, np.ndarray]:
+def _layer_crop(cell, layer: Layer, bounds, rng) -> marker.Crop:
+    ss = SUPERSAMPLE
+    rs, cs = (slice(max(axis.start - 3 * ss, 0), min(axis.stop + 3 * ss, size))
+              for axis, size in zip(bounds, layer.fine_cells.shape))
+    body = layer.fine_cells[rs, cs] == cell.cell_id
+    nuclei = [layer.fine_nuclei[rs, cs] == cell.nuclei[0].nucleus_id]
+    return marker.Crop(cell, ss, rs, cs, body, nuclei, rng)
+
+
+def render_ideal(plan: SitePlan, design: CellPlateDesign, rng, shape: tuple[int, int], *,
+                 layer: Layer | None = None) -> dict[str, np.ndarray]:
     """Noise-free channels on the fine grid: `shape` is the native (height, width); arrays are SUPERSAMPLE times larger.
 
     Draws only the channels the design declares. Writes each cell's drawn intensities and pattern counts into
@@ -94,15 +106,19 @@ def render_ideal(plan: SitePlan, design: CellPlateDesign, rng, shape: tuple[int,
     ownership = None
     if design.generation.boundaries == "shared_contact":
         _, ownership = rasterise_fine(plan, shape, ss, contact_size_bias=design.generation.contact_size_bias)
+    if design.generation.boundaries == "monolayer" and layer is None:
+        raise ValueError("monolayer fluorescence requires the resolved layer labels")
+    bounds = ndi.find_objects(layer.fine_cells) if layer is not None else []
     for cell in plan.cells:
-        crop = _crop(cell, shape, ss, rng, ownership)
+        crop = (_layer_crop(cell, layer, bounds[cell.cell_id - 1], rng) if layer is not None
+                else _crop(cell, shape, ss, rng, ownership))
         if crop is None:
             continue
         for n in names:
             intensity = max(float(design.base_cell.channels[n].intensity.sample(rng, 1)[0]), 0.0)
             cell.params[f"intensity_{n}"] = intensity
             signal = marker.PATTERNS[n](crop, intensity)
-            if ownership is not None:
+            if ownership is not None or layer is not None:
                 # Some patterns use blurred strokes. Support stays exclusive until the optical PSF.
                 np.multiply(signal, crop.body, out=signal)
             out[n][crop.rs, crop.cs] += signal
@@ -129,10 +145,15 @@ def render_site(design: CellPlateDesign, slot: WellSlot, site: int, defect: Site
 
     well = draw_well(design, slot)
     plan = sample_cells(design, slot, site, stream(design.seed, NS_CELLS, *key), outer, well)
-    ideal = render_ideal(plan, design, stream(design.seed, NS_CHANNEL, *key), (h, w))
     settings = design.generation
-    shared = settings.boundaries == "shared_contact"
-    nuclei_mask, cell_mask = rasterise(plan, (h, w), contact_size_bias=settings.contact_size_bias if shared else 0)
+    shared = settings.boundaries != "independent"
+    layer = None
+    if settings.boundaries == "monolayer":
+        layer = simulate_layer(plan, (h, w), SUPERSAMPLE, settings, stream(design.seed, NS_LAYER, *key))
+        nuclei_mask, cell_mask = layer.nuclei, layer.cells
+    else:
+        nuclei_mask, cell_mask = rasterise(plan, (h, w), contact_size_bias=settings.contact_size_bias if shared else 0)
+    ideal = render_ideal(plan, design, stream(design.seed, NS_CHANNEL, *key), (h, w), layer=layer)
     learned = None
     if settings.appearance == "learned" and plan.cells:
         from .appearance import render_learned
@@ -183,6 +204,9 @@ def render_site(design: CellPlateDesign, slot: WellSlot, site: int, defect: Site
                            **({} if design.plate_effects is None
                               else {"plate_gain": float(gain), "plate_background_shift": float(shift)})})
 
+    if layer is not None:
+        for row in image_rows:
+            row.update(layer.metrics)
     ident = {"compound": slot.compound, "dose_label": slot.dose_label, "condition": slot.condition,
              "role": slot.role, "phenotype": slot.phenotype or "", "dose_strength": float(slot.strength)}
     cell_rows, nucleus_rows = [], []
@@ -205,6 +229,8 @@ def render_site(design: CellPlateDesign, slot: WellSlot, site: int, defect: Site
         if shared:
             cell_rows[-1].update(visible_body_area_px2=int(areas[cell.cell_id]),
                                  contact_length_px=int(contacts[cell.cell_id]))
+        if layer is not None:
+            cell_rows[-1]["layer_target_area_px2"] = float(layer.target_areas[cell.cell_id])
         for nu in cell.nuclei:
             nucleus_rows.append({**base, **ident, "nucleus_id": nu.nucleus_id, "cell_id": cell.cell_id, "x": nu.x,
                                  "y": nu.y, "diameter": nu.diameter, "eccentricity": nu.eccentricity,
