@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { GeneratorSummary } from './api'
+import { galleryMode, siteAsset } from './siteAsset'
 import './catalog.css'
 
 const compare = new Intl.Collator('en', { numeric: true, sensitivity: 'base' }).compare
@@ -45,9 +46,9 @@ function CatalogCard({ generator }: { generator: GeneratorSummary }) {
   const [failedImage, setFailedImage] = useState<string | null>(null)
   return <li>
     <a className="catalog-card" href={`#/generators/${encodeURIComponent(generator.name)}`}
-      aria-label={`Open ${generator.title}`}>
+      aria-label={galleryMode ? undefined : `Open ${generator.title}`}>
       {generator.thumbnail && generator.thumbnail !== failedImage && <div className="catalog-card__specimen">
-        <img src={generator.thumbnail} alt={generator.thumbnail_alt || `Sample output from ${generator.title}`}
+        <img src={galleryMode ? siteAsset(generator.thumbnail) : generator.thumbnail} alt={generator.thumbnail_alt || `Sample output from ${generator.title}`}
           width="642" height="264" loading="lazy" onError={() => setFailedImage(generator.thumbnail)} />
       </div>}
       <div className="catalog-card__body">
@@ -104,7 +105,9 @@ export default function Catalog({ generators }: { generators: GeneratorSummary[]
     <header className="catalog-intro">
       <div>
         <h1 id="catalog-title">Generator catalog</h1>
-        <p>Explore synthetic microscopy by application.</p>
+        <p>{galleryMode
+          ? 'Explore synthetic microscopy, preview an experiment, and download images with ground truth.'
+          : 'Explore synthetic microscopy by application.'}</p>
       </div>
       <div role="search" aria-label="Generator catalog" className="catalog-search">
         <span className="catalog-search__icon" aria-hidden="true" />
