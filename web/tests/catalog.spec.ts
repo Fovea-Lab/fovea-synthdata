@@ -5,8 +5,11 @@ test('search the live catalog, clear a miss, and open a generator on mobile', as
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
   const cards = page.locator('.catalog-card')
-  await expect(cards).toHaveCount(5)
+  const catalog = await (await page.request.get('/catalog')).json()
+  await expect(cards).toHaveCount(catalog.length)
+  await expect(page.getByRole('link', { name: 'Open Confocal bead z-stack' })).toBeVisible()
   for (const image of await cards.locator('img').all()) {
+    await image.scrollIntoViewIfNeeded()
     await expect.poll(() => image.evaluate(element => (element as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
   }
   const search = page.getByRole('searchbox', { name: 'Search generators' })
@@ -38,6 +41,11 @@ for (const particle of [true, false]) {
     await expect(page.getByLabel('Starter preset')).toHaveValue(name + '/small')
     const numericField = page.getByLabel(particle ? 'Large-condition diameter (px)' : 'Mean nucleus diameter (px)')
     await numericField.fill('24')
+    if (!particle) {
+      await page.getByText('Generation methods', { exact: true }).click()
+      await page.getByLabel('Cell boundaries').selectOption({ label: 'shared_contact' })
+      await expect(page.getByLabel('Fluorescence renderer')).toBeVisible()
+    }
 
     // Reduce the fixture plate while preserving a real preset distribution and label writer.
     await page.getByText('Edit full design JSON', { exact: true }).click()
@@ -50,6 +58,7 @@ for (const particle of [true, false]) {
       design.layout = { kind: 'by_row', order: ['control', 'large'] }
       design.expectations = { reference: 'control', differs: { large: ['diameter'] } }
     } else {
+      expect(design.generation.boundaries).toBe('shared_contact')
       design.plate.format = { rows: 2, cols: 2 }
       design.compounds = { DMSO: design.compounds.DMSO }
       design.layout = { fixed: { A01: 'DMSO', A02: 'DMSO', B01: 'DMSO' }, blanks: 1 }
@@ -86,6 +95,7 @@ for (const name of ['cell_lineage', 'particle_tracking']) {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.goto('/')
     await page.locator(`a[href="#/generators/${name}"]`).click()
+    await page.getByText('Acquisition', { exact: true }).click()
     await page.getByLabel(/seed/i).fill('37')
     await page.getByRole('button', { name: 'Render time-lapse' }).click()
     const still = page.getByRole('img', { name: /First frame of the current/ })

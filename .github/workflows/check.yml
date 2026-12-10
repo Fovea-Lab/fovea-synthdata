@@ -20,6 +20,8 @@ jobs:
           python-version: '3.13'
       - run: uv sync --locked --all-extras
       - run: uv run --no-sync pytest -q
+      - name: Exercise the optional ONNX rendering path
+        run: uv run --no-sync --with onnx --with onnxruntime python -m pytest -q tests/cell_plate/test_generation_methods.py tests/cell_plate/test_monolayer.py
 
   distribution:
     runs-on: ubuntu-latest
@@ -41,16 +43,18 @@ jobs:
           pnpm run build
       - name: Build source and wheel distributions
         run: uv build
+      - name: Match wheel dependencies to the gallery lockfile
+        run: uv export --locked --all-extras --no-dev --no-emit-project --no-hashes --quiet --output-file "$RUNNER_TEMP/constraints.txt"
       - name: Install and exercise the wheel outside the checkout
         working-directory: ${{ runner.temp }}
         shell: bash
         run: |
           uv venv --python 3.12 wheel-env
           wheel=( "$GITHUB_WORKSPACE"/dist/*.whl )
-          uv pip install --python wheel-env/bin/python "${wheel[0]}"
+          uv pip install --constraint constraints.txt --python wheel-env/bin/python "${wheel[0]}"
           wheel-env/bin/synthdata list
           wheel-env/bin/synthdata preset export particle_plate/small -o starter.yaml
-          uv pip install --python wheel-env/bin/python "${wheel[0]}[particle_plate,cell_plate,particle_tracking,cell_lineage,hologram,api,mcp]"
+          uv pip install --constraint constraints.txt --python wheel-env/bin/python "${wheel[0]}[particle_plate,cell_plate,particle_tracking,cell_lineage,confocal_beads,confocal_cell,hologram,api,mcp]"
           uv pip check --python wheel-env/bin/python
           wheel-env/bin/python -I "$GITHUB_WORKSPACE/tests/installed_release.py"
       - name: Exercise the catalog in Chromium
@@ -61,6 +65,18 @@ jobs:
         run: |
           pnpm exec playwright install --with-deps chromium
           pnpm test
+      - name: Build the public examples with the tested wheel
+        run: '"${{ runner.temp }}/wheel-env/bin/python" -I scripts/build_gallery.py --release'
+      - name: Verify the gallery and example downloads
+        working-directory: web
+        run: |
+          "${{ runner.temp }}/wheel-env/bin/python" -I ../scripts/check_gallery.py --cli "${{ runner.temp }}/wheel-env/bin/synthdata"
+          pnpm test:gallery
+      - name: Stage the tested gallery for a tagged release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
+        with:
+          path: web/dist-gallery
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: distributions

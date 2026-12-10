@@ -8,7 +8,9 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "test": "playwright test"
+    "build:gallery": "tsc --noEmit && vite build --mode gallery",
+    "test": "playwright test",
+    "test:gallery": "playwright test --config playwright.gallery.config.ts"
   },
   "dependencies": {
     "@xyflow/react": "12.11.1",
@@ -16,6 +18,7 @@
     "react-dom": "19.2.4"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.61.0",
     "@types/node": "20.19.43",
     "@types/react": "19.2.17",

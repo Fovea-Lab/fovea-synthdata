@@ -11,5 +11,6 @@ preview.png
 dist/
 build/
 web/node_modules/
+web/dist-gallery/
 web/test-results/
 web/playwright-report/

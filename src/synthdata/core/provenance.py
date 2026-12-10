@@ -52,6 +52,12 @@ def write_manifest(out: Path, *, generator: str, generator_version: str, seed: i
                    writer: str, extra: dict | None = None) -> Manifest:
     """Hash everything in ``out`` and write the manifest. Call this LAST: it marks the dataset complete."""
     out = Path(out)
+    release = f"https://github.com/Fovea-Lab/fovea-synthdata/blob/v{__version__}"
+    metadata = dict(extra or {})
+    metadata.setdefault("citation", {
+        "software": f"{release}/CITATION.cff",
+        "methods": f"{release}/docs/methods.md",
+    })
     m = Manifest(
         generator=generator,
         generator_version=generator_version,
@@ -61,7 +67,7 @@ def write_manifest(out: Path, *, generator: str, generator_version: str, seed: i
         writer=writer,
         created_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
         files=hash_tree(out),
-        extra=extra or {},
+        extra=metadata,
     )
     tmp_path = out / (MANIFEST_NAME + ".tmp")
     tmp_path.write_text(json.dumps(asdict(m), indent=2) + "\n")

@@ -63,3 +63,88 @@ Use `truth/cells.parquet` and `truth/nuclei.parquet` to score instance counts, g
 The checker compares written labels and counts against truth, then runs a reference segmenter on the images. Its counts and areas can serve as a baseline for another pipeline. It excludes saturated-debris sites from the relevant comparisons and reports four feature expectations in the small design as `not_checked` because its segmenter has no corresponding texture, granularity or neighbor measurements. An overall pass covers the checks it actually ran.
 
 The multi-plate presets inject gain and count shifts between plates. The built-in comparison pools those plates, so it can flag planted differences. Evaluate batch correction and group retrieval separately using the plate and compound identifiers.
+
+## Choose the boundary and fluorescence methods
+
+Open **Generation methods** in the Cell Painting editor. The same controls are available in a YAML or JSON design under `generation`.
+
+| Setting | Values and effect |
+| --- | --- |
+| `boundaries` | `independent` preserves the existing procedural fields. `shared_contact` resolves competing pixels before drawing the fluorescence, so neighboring cell bodies meet at a common interface. |
+| `contact_size_bias` | In shared-contact mode, 0 splits competing pixels by distance to the cell centers. Moving toward 1 gives larger target cells more of the contested area. Nuclei keep their parent in both cases. |
+| `appearance` | `procedural` draws the existing marker patterns. `learned` passes those channels and the simulated masks through a locally installed ONNX model before applying the microscope and sensor settings. |
+| `model_id` and `appearance_strength` | Select a registered model and set its influence from 0 to 1. At 0 the procedural intensities are retained. |
+
+Keep the seed and other settings fixed to compare methods on the same sampled field. In shared-contact mode, the overlap fraction controls how far the target shapes may crowd during placement. The rendered compartment has one owner per pixel. AGP cortex traces the resulting boundaries, and the optical point-spread function can still blur fluorescence across them. The cell truth table adds `visible_body_area_px2` and `contact_length_px` (the number of pixel edges the cell shares with another cell). The sampled body diameter remains the pre-contact target.
+
+The shared-contact rule is a static 2D geometry model. It uses squared center distance minus the size bias times squared target radius inside the competing footprints. For simulations that need adhesion, cortical tension or junction dynamics, see the [Active Vertex Model](https://doi.org/10.1371/journal.pcbi.1005569) and this [Cellular Potts microscopy study](https://pmc.ncbi.nlm.nih.gov/articles/PMC11724918/).
+
+### Install or train a learned appearance model
+
+Install `onnxruntime` in the Python environment that runs SynthData. Set `SYNTHDATA_CELL_MODELS` in that environment to a directory containing your single-file ONNX models. For `my-model.onnx`, set the following in the design.
+
+```yaml
+generation:
+  boundaries: shared_contact
+  appearance: learned
+  model_id: my-model
+  appearance_strength: 0.5
+```
+
+The project currently ships the inference interface. Supply an exported checkpoint that implements the following contract, using float32 NCHW tensors and the design's channel order.
+
+| Field | Contract |
+| --- | --- |
+| ONNX custom metadata | `synthdata.contract=synthdata.cell_plate.appearance.v1` and `synthdata.channels` as a JSON array such as `["DNA","AGP"]`. |
+| Input `conditioning` | Shape `[1, C+4, H, W]`. The first C planes are the pre-optics procedural signal `s / (s + 1024)`, followed by four binary planes for cell foreground, nucleus foreground, inner cell-instance boundaries and inner nucleus-instance boundaries. |
+| Input `noise` | Shape `[1, C, H, W]`. Standard normal noise drawn from the dataset seed and the site address. |
+| Output `log_gain` | Shape `[1, C, H, W]`. SynthData clamps it to [-1, 1] and multiplies the procedural signal by `exp(appearance_strength * log_gain)` before the optical PSF and sensor noise. |
+
+Models can use a convolutional generator or a mask-conditioned diffusion sampler exported behind this interface. Train on aligned multichannel images and cell and nucleus labels. The model changes intensity within the procedural signal support. The simulated masks and phenotype assignments stay available as truth, and the built-in reference check can be used to measure whether the planted effects remain recoverable with a particular checkpoint. The resolved design pins the model's SHA-256, and SynthData checks the checkpoint and channel order before opening the dataset output.
+
+Recent papers cover complementary goals. [MorphGen](https://arxiv.org/abs/2510.01298) generates full-channel Cell Painting fields conditioned on cell type and perturbation. [Cascaded Diffusion Models for 2D and 3D Microscopy](https://arxiv.org/abs/2411.11515) uses instance masks to guide texture generation. [Biological Congruence](https://arxiv.org/abs/2611.01850) reports that a model can preserve density and confluency while producing inconsistent morphology across images and masks.
+
+## Run the confluent monolayer example
+
+Choose the **monolayer** preset in Studio or use the CLI. It contains two 160 × 160 DMSO fields with DNA and AGP. Each nonempty well is simulated as one confluent 2D layer. Each cell has one fixed nucleus, and the field edge is a fixed wall.
+
+```sh
+synthdata preset export cell_plate/monolayer -o monolayer.yaml
+synthdata generate monolayer.yaml -o out/monolayer --writer tiff
+synthdata check out/monolayer
+```
+
+The **Generation methods** controls expose relaxation sweeps, target-area stiffness and junction tension. Zero sweeps shows the initial seeded partition. The solver copies a site's neighboring cell label only when the move lowers the combined area and junction energy and preserves cell connectivity. It pins the nucleus pixels. Area targets are proportional to the squared sampled body diameters and normalized to fill the field. Positive tension charges each internal edge shared by two different cells. This is a square-lattice, downhill relaxation. The sweep count is a simulation budget, with no conversion to physical time. Coefficients are dimensionless and uncalibrated. The nuclear channel and cell markers are drawn through the resolved masks before the microscope and sensor layers.
+
+The cell table adds the target area as `layer_target_area_px2` alongside visible area and shared boundary length. The image truth table records initial and final energy, internal junction length and accepted moves for each field. In the bundled seed, well A01 has 16 connected cells and its energy falls from 43.65 to 33.65. Tests also check that nuclei stay with their parent cell and that DNA and AGP enrich at the annotated nuclei and junctions in saved TIFFs.
+
+### Fit the synthetic-only fluorescence example
+
+From the source checkout, install `onnx` and `onnxruntime` in the same environment as SynthData and run the fitter. It uses four generated training fields and one held-out generated field. A small convolution predicts synthetic log gain, and a seeded spatial noise term captures residual variation. The script fits from scratch and writes a new model file.
+
+```sh
+python -m pip install onnx onnxruntime
+python examples/fit_monolayer_appearance.py ./models/monolayer-synthetic.onnx
+export SYNTHDATA_CELL_MODELS="$PWD/models"
+```
+
+In the exported `monolayer.yaml`, add these settings under the existing `generation` block.
+
+```yaml
+  appearance: learned
+  model_id: monolayer-synthetic
+  appearance_strength: 0.8
+```
+
+```sh
+synthdata generate monolayer.yaml -o out/monolayer-learned --writer tiff
+synthdata check out/monolayer-learned
+```
+
+The fitter prints held-out log-gain RMSE and the result for zero gain. In the reference check they were 0.060 and 0.100, respectively. The fitted checkpoint changed the fluorescence arrays and preserved both instance masks exactly. These are synthetic integration checks. The example uses generated training targets and requires experimental microscopy data and calibration to establish realism or biological predictive value.
+
+### Method and asset provenance
+
+- The layer solver is an original bounded implementation inspired by Graner and Glazier’s 2D Cellular Potts model. The separation of mechanics and fluorescence follows the structure of the 3D workflow described by Bruch and colleagues. [Graner and Glazier, 1992](https://doi.org/10.1103/PhysRevLett.69.2013) · [Bruch et al., 2025](https://doi.org/10.1038/s42003-025-07469-2)
+- The upstream Cell Synthesis source is marked MIT, and the authors’ Zenodo data record is CC BY 4.0. The associated tissue-simulation repository has no visible standalone license. This example uses its own solver and SynthData-generated training fields. It imports no source, data, or weights from those projects. [Cell Synthesis code](https://github.com/bruchr/cell_synthesis) · [Tissue simulation pipeline](https://github.com/s-sauer/tissue-simulation-pipeline) · [Zenodo data rights](https://zenodo.org/records/11240362)
+- The example uses the ONNX Python package to export the fitted model and ONNX Runtime for inference. [ONNX](https://github.com/onnx/onnx) · [ONNX Runtime](https://github.com/microsoft/onnxruntime)

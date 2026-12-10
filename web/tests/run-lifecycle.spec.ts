@@ -7,6 +7,7 @@ test('save a design separately, then pause, resume and cancel Cell Painting', as
     if (request.method() === 'POST' && new URL(request.url()).pathname === '/runs') submissions.push(request.url())
   })
   await page.goto('/#/generators/cell_plate')
+  await page.getByText('Image acquisition', { exact: true }).click()
   await page.getByLabel('Random seed').fill('37')
   const download = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Save design', exact: true }).click()

@@ -79,9 +79,9 @@ def create_app(root: Path | None = None) -> FastAPI:
         app.add_exception_handler(error, error_handler(code))
 
     @app.get("/catalog")
-    def catalog() -> list[sdk.GeneratorSummary]:
-        """List the searchable catalog without loading preset files or settings schemas."""
-        return sdk.catalog()
+    def catalog(q: str = "", application: str = "", tag: str = "") -> list[sdk.GeneratorSummary]:
+        """Search generator metadata by text, application and tag. Filters combine."""
+        return sdk.catalog(q=q, application=application, tag=tag)
 
     @app.get("/generators")
     def generators() -> list[str]:

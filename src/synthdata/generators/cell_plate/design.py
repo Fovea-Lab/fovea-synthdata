@@ -218,6 +218,24 @@ class Expectations(_M):
     differs: dict[str, list[Differs]] = Field(default_factory=dict)
 
 
+class Generation(_M):
+    boundaries: Literal["independent", "shared_contact", "monolayer"] = "independent"
+    contact_size_bias: float = Field(0.0, ge=0, le=1)
+    layer_sweeps: int = Field(36, ge=0, le=200)
+    layer_area_stiffness: float = Field(8.0, ge=0, allow_inf_nan=False)
+    layer_junction_tension: float = Field(1.0, ge=0, allow_inf_nan=False)
+    appearance: Literal["procedural", "learned"] = "procedural"
+    model_id: str = Field("", pattern=r"^(?:[A-Za-z0-9][A-Za-z0-9_-]{0,63})?$")
+    model_sha256: str | None = Field(None, pattern=r"^[a-f0-9]{64}$")
+    appearance_strength: float = Field(1.0, ge=0, le=1)
+
+    @model_validator(mode="after")
+    def _model_required(self):
+        if self.appearance == "learned" and not self.model_id:
+            raise ValueError("learned appearance requires a model ID")
+        return self
+
+
 class CellPlateDesign(_M):
     generator: Literal["cell_plate"] = "cell_plate"
     seed: int = Field(0, ge=0)
@@ -230,6 +248,7 @@ class CellPlateDesign(_M):
     compounds: dict[str, Compound] = Field(min_length=1)
     doses: dict[str, Dose] = Field(default_factory=dict)
     layout: Layout = Field(default_factory=Layout)
+    generation: Generation = Field(default_factory=Generation)
     qc_defects: QCDefects | None = None
     expectations: Expectations | None = None
 
@@ -256,6 +275,10 @@ class CellPlateDesign(_M):
             if c.side_effect is not None and c.side_effect.phenotype not in self.phenotypes:
                 raise ValueError(f"compounds.{name}.side_effect.phenotype: unknown phenotype "
                                  f"{c.side_effect.phenotype!r}; known: {sorted(self.phenotypes)}")
+            if self.generation.boundaries == "monolayer":
+                used = (c.phenotype, c.side_effect.phenotype if c.side_effect else None)
+                if any(self.phenotypes[key].multinucleate_add > 0 for key in used if key is not None):
+                    raise ValueError(f"compounds.{name}: monolayer mechanics requires one nucleus per cell")
         if any(c.role == "test" for c in self.compounds.values()) and not self.doses:
             raise ValueError("doses: test compounds need at least one dose")
         rows, cols = self.plate.grid()
@@ -302,7 +325,9 @@ def load_design(source: Any) -> CellPlateDesign:
 
 
 def dump_design(design: CellPlateDesign) -> str:
-    return yaml.safe_dump(design.model_dump(mode="json", exclude_none=True), sort_keys=False)
+    # Preserve the resolved design bytes of legacy presets and previously generated datasets.
+    exclude = {"generation"} if design.generation == Generation() else None
+    return yaml.safe_dump(design.model_dump(mode="json", exclude_none=True, exclude=exclude), sort_keys=False)
 
 
 def bundled_designs() -> dict[str, Path]:

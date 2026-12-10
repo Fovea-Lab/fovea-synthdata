@@ -4,6 +4,8 @@
 
 Open **Holographic microscopy** in the generator catalog. Pick a preset, edit the design, preview a camera exposure or time lapse, and generate. The same design runs in the browser, Python SDK, CLI, HTTP API and MCP generator tools. Each recording has an intensity movie, acquisition calibration, and a separate particle answer key.
 
+The renderer uses PyLorenzMie for sphere scattering. The oil and aggregate presets draw on published measurements in specific formulations. The drag difference in `matched_optics` is an imposed experimental variable. [Optical solver, motion model and experimental references](../methods.md#holographic-microscopy)
+
 | Preset | Experiment |
 | --- | --- |
 | `small` | A quick three-frame, four-particle run. Set Frames to 1 for a single exposure. |

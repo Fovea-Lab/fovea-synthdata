@@ -4,6 +4,8 @@
 
 Use `particle_plate` to test whether an image pipeline counts individual objects, recovers their size and orientation, and distinguishes a planted change from variation between replicate wells. Each particle is an ellipse with a sampled position, shape and intensity. Generation records these values before the pipeline sees the image.
 
+When two particles overlap, the detector adds their signals and the mask assigns each shared pixel to the nearer center. [Geometry, sampling and recovery checks](../methods.md#particle-plate)
+
 ![Control and crowded fields, each followed by its instance mask](../assets/particle-small.png)
 
 These are complete fields from `particle_plate/small`, seed 7, plate 01, site 1. Control well A01 contains 15 particles. Crowded well H01 contains 52, several of which touch. Both images use the same display contrast. Each nonzero value in a source mask identifies a particle within that field.

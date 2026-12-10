@@ -1,0 +1,35 @@
+{
+  "title": "Confocal bead z-stack",
+  "description": "Test 3D bead detection and localization in a fluorescence stack with known positions and physical sampling.",
+  "applications": ["Particle characterization", "3D localization"],
+  "tags": ["Microscopy", "Confocal", "Fluorescence", "3D", "Calibration"],
+  "thumbnail": "/gallery/confocal_beads.png",
+  "thumbnail_alt": "Simulated XY, XZ and YZ projections of three calibration beads with elongated axial blur.",
+  "editor": {
+    "groups": [
+      {
+        "title": "Acquisition",
+        "fields": [
+          {"path": "pixel_size_um", "label": "Lateral pixel pitch (µm)", "quick": true},
+          {"path": "z_step_um", "label": "Axial step (µm)", "quick": true},
+          {"path": "seed", "label": "Random seed"}
+        ]
+      },
+      {
+        "title": "Point spread function",
+        "fields": [
+          {"path": "lateral_fwhm_um", "label": "Lateral FWHM (µm)"},
+          {"path": "axial_fwhm_um", "label": "Axial FWHM (µm)"}
+        ]
+      },
+      {
+        "title": "Signal and noise",
+        "fields": [
+          {"path": "focus_electrons", "label": "Total in-focus signal (electrons per bead)"},
+          {"path": "background_electrons", "label": "Mean background (electrons per sample)"},
+          {"path": "read_noise_electrons", "label": "RMS read noise (electrons per sample)"}
+        ]
+      }
+    ]
+  }
+}

@@ -20,7 +20,7 @@ const cols = 'frame,track_id,material,x_um,y_um,z_um,diameter_um,refractive_inde
 const blankPopulation = { material: 'colloid', count: 1, shape: 'sphere', diameter_min_um: 1, diameter_max_um: 2, index_min: 1.38, index_max: 1.4 }
 
 function valueOf(d: Design, s: Schema | undefined, k: string) {
-  return k in d ? d[k] : s?.properties?.[k]?.default
+  return Object.hasOwn(d, k) ? d[k] : s?.properties?.[k]?.default
 }
 
 function Numbers({ data, schema, fields, onEdit }: { data: Design; schema?: Schema; fields: Field[]; onEdit: Edit }) {
@@ -67,17 +67,21 @@ export default function HologramControls({ design, schema, onEdit }: { design: D
   useEffect(() => { currentDraft.current = design }, [design])
   useEffect(() => () => { fileRequest.current++ }, [])
   const listed = valueOf(design, schema, 'populations')
-  const populations: Design[] = Array.isArray(listed) ? listed : []
+  const populations: unknown[] = Array.isArray(listed) ? listed : []
   const imported = Array.isArray(design.trajectories) && design.trajectories.length > 0
   const popSchema = Object.values(schema.$defs ?? {}).find(def => def.properties?.hydrodynamic_ratio)
   const get = (key: string) => valueOf(design, schema, key)
   const mode = get('sampling')
   const num = (fields: Field[]) => <Numbers data={design} schema={schema} fields={fields} onEdit={onEdit} />
   const set = (key: string, value: unknown) => onEdit({ ...design, [key]: value })
-  const pitch = mode === 'field_of_view' ? Number(get('field_width_um')) / Number(get('width_px'))
-    : mode === 'magnification' ? Number(get('sensor_pixel_um')) / Number(get('magnification')) : Number(get('pixel_size_um'))
-  const duration = Number(get('frames')) / Number(get('fps'))
-  const width = pitch * Number(get('width_px')), height = pitch * Number(get('height_px'))
+  const number = (key: string) => {
+    const value = get(key)
+    return typeof value === 'number' ? value : NaN
+  }
+  const pitch = mode === 'field_of_view' ? number('field_width_um') / number('width_px')
+    : mode === 'magnification' ? number('sensor_pixel_um') / number('magnification') : number('pixel_size_um')
+  const duration = number('frames') / number('fps')
+  const width = pitch * number('width_px'), height = pitch * number('height_px')
   const fmt = (n: number) => String(Number(n.toPrecision(5)))
 
   async function importCsv(file: File) {
@@ -100,7 +104,7 @@ export default function HologramControls({ design, schema, onEdit }: { design: D
   return <div className="hologram-controls">
     <div className="studio-fields">{num(protocol)}</div>
     <p className="holo-dimensions">{Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0 ? fmt(width) + ' × ' + fmt(height) + ' µm field' : ''}{Number.isFinite(duration) && duration > 0 ? ' · ' + fmt(duration) + ' s acquisition' : ''}</p>
-    <details className="studio-details holo-group" open><summary>Particles and trajectories</summary>
+    <details className="studio-details holo-group"><summary>Particles and trajectories</summary>
       {imported ? <div className="holo-imported">
         <p>{(design.trajectories as unknown[]).length} supplied particle states</p>
         <button type="button" className="studio-btn" onClick={() => {
@@ -109,9 +113,10 @@ export default function HologramControls({ design, schema, onEdit }: { design: D
           setCsvError('')
         }}>Use simulated populations</button>
       </div> : <>
-        {populations.map((pop, i) => pop && typeof pop === 'object' ? <Population key={i} number={i + 1} data={pop} schema={popSchema}
+        {populations.map((pop, i) => pop && typeof pop === 'object' && !Array.isArray(pop) ? <Population key={i} number={i + 1} data={pop as Design} schema={popSchema}
           onEdit={updated => set('populations', populations.map((p, j) => j === i ? updated : p))}
-          onRemove={() => set('populations', populations.filter((_, j) => j !== i))} /> : null)}
+          onRemove={() => set('populations', populations.filter((_, j) => j !== i))} />
+          : <p role="alert" className="studio-notice" key={i}>Population {i + 1} must be an object. Open the design JSON to correct it.</p>)}
         <button type="button" className="studio-btn" onClick={() => set('populations', [...populations, { ...blankPopulation, material: 'colloid-' + (populations.length + 1) }])}>Add population</button>
         <div className="studio-fields"><Choice label="Motion" value={get('motion')} options={[[ 'brownian', 'Brownian motion with drift' ], [ 'static', 'Static' ]]} onChange={v => set('motion', v)} />
           {num([['seed', 'Random seed', 1]])}</div>

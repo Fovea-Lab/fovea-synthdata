@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
+from synthdata.core.catalog import catalog_from_json
 from synthdata.core.generator import GenerationError, ProgressFn, prepare_output, writer_factory
 from synthdata.core.provenance import Manifest, write_manifest
 from synthdata.generators.cell_plate.design import CellPlateDesign, bundled_designs, dump_design, load_design
@@ -41,25 +42,9 @@ def _render_task(args: tuple[CellPlateDesign, WellSlot, int, SiteDefect | None])
         ) from None
 
 
+@catalog_from_json(Path(__file__).with_name("catalog.json"))
 class CellPlateGenerator:
     name = "cell_plate"
-    title = "Cell Painting plate"
-    description = (
-        "Generate multichannel fluorescence fields with cell and nucleus masks, plate maps and known treatment effects."
-    )
-    tags = ("Microscopy", "Fluorescence", "Cells", "Nuclei", "Phenotyping")
-    thumbnail = "/gallery/cell_plate.png"
-    thumbnail_alt = (
-        "A five-channel fluorescence composite of synthetic cells, with blue nuclei and green and orange cytoplasm."
-    )
-    quick_settings = (
-        {"path": "base_cell.count.mean", "label": "Mean cells per site"},
-        {"path": "base_cell.nucleus.diameter.mean", "label": "Mean nucleus diameter (px)"},
-        {"path": "base_cell.body.diameter.mean", "label": "Mean cell diameter (px)"},
-        {"path": "image_effects.noise.gaussian_sd", "label": "Gaussian noise (SD)"},
-        {"path": "plate.sites_per_well", "label": "Sites per well"},
-        {"path": "seed", "label": "Random seed"},
-    )
     version = "0.1.0"
     Design = CellPlateDesign
     presets = staticmethod(bundled_designs)
@@ -87,6 +72,10 @@ class CellPlateGenerator:
         from .render import render_site
 
         design = load_design(design)
+        if design.generation.appearance == "learned":
+            from .appearance import resolve_model
+
+            design = resolve_model(design)
         first: dict[str, WellSlot] = {}
         slots = assign(design)
         defects = assign_defects(design, slots)
@@ -128,6 +117,10 @@ class CellPlateGenerator:
         from .truth import write_truth
 
         design = load_design(design)
+        if design.generation.appearance == "learned":
+            from .appearance import resolve_model
+
+            design = resolve_model(design)
         out = Path(out)
         writer_name = writer or self.default_writer
         if writer_name not in self.writers:

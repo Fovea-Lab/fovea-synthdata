@@ -273,14 +273,23 @@ def _paint(fn: RadiusFn, cx, cy, shape, ss):
     return slice(r0, r1), slice(c0, c1), inside, d2
 
 
-def rasterise(plan: SitePlan, shape: tuple[int, int], supersample: int = 1) -> tuple[np.ndarray, np.ndarray]:
+def rasterise(plan: SitePlan, shape: tuple[int, int], supersample: int = 1, *,
+              contact_size_bias: float = 0.0) -> tuple[np.ndarray, np.ndarray]:
     """Label images (uint32): nuclei carry `nucleus_id`, cell pixels carry `cell_id`.
 
-    Where bodies overlap, the cell whose centre is nearer owns the pixel. A nucleus pixel always belongs to
-    its own cell. With supersample > 1 the shapes are drawn on a finer grid and each pixel takes the majority
-    label of its block, so the labels stay aligned with the native grid.
+    Competing bodies use squared distance to the centre, optionally weighted by squared template radius.
+    Nuclei keep their parent. Supersampling votes by majority within each native pixel.
     """
     ss = max(int(supersample), 1)
+    nuclei, cells = rasterise_fine(plan, shape, ss, contact_size_bias=contact_size_bias)
+    if ss > 1:
+        nuclei, cells = _block_mode(nuclei, ss), _block_mode(cells, ss)
+    return np.ascontiguousarray(nuclei), np.ascontiguousarray(cells)
+
+
+def rasterise_fine(plan: SitePlan, shape: tuple[int, int], ss: int, *,
+                   contact_size_bias: float = 0.0) -> tuple[np.ndarray, np.ndarray]:
+    """Assign ownership on the requested grid before rendering any fluorescence."""
     fine = (shape[0] * ss, shape[1] * ss)
     nuclei = np.zeros(fine, np.uint32)
     cells = np.zeros(fine, np.uint32)
@@ -291,8 +300,11 @@ def rasterise(plan: SitePlan, shape: tuple[int, int], supersample: int = 1) -> t
             continue
         rs, cs, inside, d2 = painted
         win = best[rs, cs]
-        take = inside & (d2 < win)
-        win[take] = d2[take]
+        score = d2
+        if contact_size_bias:
+            score = d2 - contact_size_bias * (cell.body_diameter / 2) ** 2
+        take = inside & (score < win)
+        win[take] = score[take]
         cells[rs, cs][take] = cell.cell_id
     for cell in plan.cells:  # second pass, so no later body can overwrite a nucleus pixel
         for nu in cell.nuclei:
@@ -302,9 +314,7 @@ def rasterise(plan: SitePlan, shape: tuple[int, int], supersample: int = 1) -> t
             rs, cs, inside, _ = painted
             nuclei[rs, cs][inside] = nu.nucleus_id
             cells[rs, cs][inside] = cell.cell_id
-    if ss > 1:
-        nuclei, cells = _block_mode(nuclei, ss), _block_mode(cells, ss)
-    return np.ascontiguousarray(nuclei), np.ascontiguousarray(cells)
+    return nuclei, cells
 
 
 def _block_mode(labels: np.ndarray, ss: int) -> np.ndarray:

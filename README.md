@@ -1,7 +1,23 @@
+> **AI authorship:** Created by OpenAI Codex. **Model:** the exact runtime model identifier was not exposed to the assistant.
 
 # Fovea SynthData
 
-Fovea Lab builds synthetic microscopy datasets for testing image-analysis pipelines. Give SynthData a plate design and a seed, and it writes the images an analysis pipeline would receive, the instance masks that identify each object, and the ground-truth measurements you can score against.
+**Mehdi Molaei and Fovea Lab** develop synthetic microscopy datasets for testing image-analysis pipelines. Choose a generator, a design and a seed to create reproducible images, movies or z-stacks. Use the separate masks, tracks and measurements to score what a pipeline recovers.
+
+[Browse the public gallery](https://fovea-lab.github.io/fovea-synthdata/) · [Download from PyPI](https://pypi.org/project/fovea-synthdata/) · [Simulation methods and sources](https://github.com/Fovea-Lab/fovea-synthdata/blob/main/docs/methods.md)
+
+The gallery offers previews, small datasets with ground truth and editable JSON designs. To change a design and render new data, run Studio locally. Try the [confluent Cell Painting example](https://github.com/Fovea-Lab/fovea-synthdata/blob/main/docs/generators/cell-plate.md#run-the-confluent-monolayer-example) to compare two fluorescence models while holding cell boundaries fixed.
+
+## Open Studio
+
+With Python 3.12 or newer, install the renderers you need. For example, to open the local browser app with holography, run these commands.
+
+```sh
+python -m pip install 'fovea-synthdata[hologram,api]'
+synthdata-api
+```
+
+Open [Studio on your computer](http://127.0.0.1:8000/). To use all seven renderers, install `fovea-synthdata[particle_plate,cell_plate,particle_tracking,cell_lineage,confocal_beads,confocal_cell,hologram,api]`. The same design works with the command line, Python SDK and HTTP API. [Interface guide](https://github.com/Fovea-Lab/fovea-synthdata/blob/main/docs/interfaces.md)
 
 ![The same particle field and its matching labels with mean diameter set to 20 and 24 pixels](https://raw.githubusercontent.com/Fovea-Lab/fovea-synthdata/main/docs/assets/particle-diameter.png)
 
@@ -29,23 +45,25 @@ To test your own pipeline, pass it the TIFFs under `images/` and the well assign
 
 ## Choose a generator
 
-The catalog includes plate imaging, particle tracking, cell lineage, and inline holographic microscopy. From this checkout, use Node.js 22.12+ and pnpm 10 to build the UI, then start FastAPI with the generator extras installed.
+The catalog includes plate imaging, particle tracking, cell lineage, confocal fluorescence z-stacks, and inline holographic microscopy. From this checkout, use Node.js 22.12+ and pnpm 10 to build the UI, then start FastAPI with the generator extras installed.
 
 ```sh
 pnpm --dir web install --frozen-lockfile
 pnpm --dir web run build
-uv run --extra api --extra particle_plate --extra cell_plate --extra particle_tracking --extra cell_lineage --extra hologram synthdata-api
+uv run --extra api --extra particle_plate --extra cell_plate --extra particle_tracking --extra cell_lineage --extra confocal_beads --extra confocal_cell --extra hologram synthdata-api
 ```
 
-Open [the local catalog](http://127.0.0.1:8000/). Search for **counting** or **nuclei**, open a generator, and start with its **small** preset. For the particle experiment above, change **Large-condition diameter (px)** to **24**, render a preview, select **tiff**, and generate the dataset. The run panel lets you check recovery and download individual files, including the manifest and masks.
+Browse by application, narrow the results by topic, or search for a measurement such as **counting** or **nuclei**. A generator can appear in several applications. Open one to start from a preset or import a design JSON file. For the particle experiment above, open **Particle plate**, choose **small**, change **Large-condition diameter (px)** to **24**, render a preview, select **tiff**, and generate the dataset. The run panel lets you check recovery and download individual files, including the manifest and masks. [Open the local catalog](http://127.0.0.1:8000/)
 
 | Generator | What it tests | Data written |
 | --- | --- | --- |
 | [Particle plate](https://github.com/Fovea-Lab/fovea-synthdata/blob/main/docs/generators/particle-plate.md) | Counting, segmentation, size, orientation, clustering and aggregation QC in one channel | TIFF or OME-Zarr images, instance masks and particle, image, well and QC tables |
 | [Cell Painting plate](https://github.com/Fovea-Lab/fovea-synthdata/blob/main/docs/generators/cell-plate.md) | Multi-channel ingestion, nucleus-to-cell assignment, feature recovery and QC across compounds, doses and controls | Channel TIFFs, stacked TIFFs or OME-Zarr, paired cell and nucleus masks, acquisition metadata and truth tables |
-| [Particle tracking](docs/generators/particle-tracking.md) | Identity through binding, separation and reduced signal | Bright and dim TYX TIFF movies of identical paths, coordinates and binding partners |
-| [Cell lineage](docs/generators/cell-lineage.md) | Identity and parent–daughter assignment in a growing bacterial colony | Phase-contrast-style TYX TIFF, track-ID label stack, per-frame observations and lineage table |
-| [Holographic microscopy](docs/generators/hologram.md) | 3D localization, material discrimination and diffusion in calibrated colloid recordings | Raw uint16 hologram TIFF, public calibration and separate particle states for every frame |
+| [Particle tracking](https://github.com/Fovea-Lab/fovea-synthdata/blob/main/docs/generators/particle-tracking.md) | Identity through binding, separation and reduced signal | Bright and dim TYX TIFF movies of identical paths, coordinates and binding partners |
+| [Cell lineage](https://github.com/Fovea-Lab/fovea-synthdata/blob/main/docs/generators/cell-lineage.md) | Identity and parent–daughter assignment in a growing bacterial colony | Phase-contrast-style TYX TIFF, track-ID label stack, per-frame observations and lineage table |
+| [Confocal bead z-stack](https://github.com/Fovea-Lab/fovea-synthdata/blob/main/docs/generators/confocal-beads.md) | 3D localization of subresolution calibration beads | Calibrated uint16 ZYX OME-TIFF, acquisition metadata and bead coordinates in µm |
+| [Confocal single cell](https://github.com/Fovea-Lab/fovea-synthdata/blob/main/docs/generators/confocal-cell.md) | 3D actin-bundle tracing and myosin focus assignment within one cell | Two-channel CZYX OME-TIFF, 3D label stack and physical centerline and focus tables |
+| [Holographic microscopy](https://github.com/Fovea-Lab/fovea-synthdata/blob/main/docs/generators/hologram.md) | 3D localization, material discrimination and diffusion in calibrated colloid recordings | Raw uint16 hologram TIFF, public calibration and separate particle states for every frame |
 
 In the Cell Painting example, one field contains 16 cell bodies and 27 nuclei. The two mask panels color each nucleus by its parent cell, exposing what a one-nucleus-per-cell assumption would miss. [View the channels and masks](https://github.com/Fovea-Lab/fovea-synthdata/blob/main/docs/generators/cell-plate.md)
 
@@ -72,8 +90,12 @@ print(manifest.seed, manifest.extra["n_wells"])
 
 Use `synthdata-api` to serve the local HTTP API or connect an MCP client to `synthdata-mcp` over stdio. Both share the SDK's generator catalog. The optional `report` extra adds offline HTML reports for particle plates, and the `app` extra adds the local particle-plate editor. [Interface reference and installation options](https://github.com/Fovea-Lab/fovea-synthdata/blob/main/docs/interfaces.md)
 
+## Cite the software and simulation methods
+
+Molaei, Mehdi, and Fovea Lab. *Fovea SynthData* (version 0.2.0) [Computer software]. Fovea Lab. Cite the release you used and the relevant papers and upstream software for your generator. The dataset manifest links to the versioned references under `extra.citation`. [Citation file](https://github.com/Fovea-Lab/fovea-synthdata/blob/main/CITATION.cff) · [Methods, sources and limitations](https://github.com/Fovea-Lab/fovea-synthdata/blob/main/docs/methods.md)
+
 ## Contribute
 
 Have a pipeline failure that needs a reproducible fixture? Open an issue with the expected measurement, the smallest design that exhibits it and the observed result. The contribution guide explains how to propose a generator, register it, and supply a known-answer test. [Contributor guide](https://github.com/Fovea-Lab/fovea-synthdata/blob/main/CONTRIBUTING.md)
 
-Fovea SynthData is released under the [Apache License 2.0](https://github.com/Fovea-Lab/fovea-synthdata/blob/main/LICENSE).
+Fovea Lab releases the SynthData source under the [Apache License 2.0](https://github.com/Fovea-Lab/fovea-synthdata/blob/main/LICENSE). Third-party software retains its own licenses. The optional holography extra installs [PyLorenzMie 3.4.0](https://pypi.org/project/pylorenzmie/3.4.0/) under GPL-3.0-or-later. The web build includes its dependency notices in `assets/third-party-licenses.json`.

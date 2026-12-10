@@ -10,9 +10,11 @@ not calibrated to a phase-contrast microscope.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
 
 import numpy as np
 
+from synthdata.core.catalog import catalog_from_json
 from synthdata.generators.time_series import TimeSeriesGenerator
 
 from .design import CellLineageDesign
@@ -105,11 +107,20 @@ def _pack(rods, field_um):
         pushing = overlap > 0.002
         if not pushing.any():
             break
-        # A tiny denominator keeps the contact calculation finite. Exact
-        # symmetry is broken by independently sampled founder and daughter angles.
         offsets = deltas[row, ia, ib][pushing]
         a, b, ia, ib = a[pushing], b[pushing], ia[pushing], ib[pushing]
-        push = offsets * (0.42 * overlap[pushing] / np.maximum(distances[pushing], 1e-10))[:, None]
+        distances = distances[pushing]
+        push_size = 0.42 * overlap[pushing]
+        push = offsets * (push_size / np.maximum(distances, 1e-10))[:, None]
+        coincident = distances < 1e-10
+        if coincident.any():
+            # Coincident beads have no contact normal. Use the left rod's
+            # perpendicular, oriented toward the right rod's center.
+            left_axes = axes[a[coincident]]
+            normals = np.stack((-left_axes[:, 1], left_axes[:, 0]), axis=1)
+            relative_centers = centers[b[coincident]] - centers[a[coincident]]
+            normals[(normals * relative_centers).sum(axis=1) < 0] *= -1
+            push[coincident] = normals * push_size[coincident, None]
         shifts = np.zeros_like(centers)
         np.add.at(shifts, a, -push)
         np.add.at(shifts, b, push)
@@ -145,7 +156,14 @@ def _render(rods, frame, design, rng):
         dx, dy = xx - x, yy - y
         along = np.clip(dx * axis_x + dy * axis_y, -half_spine, half_spine)
         dist_sq = (dx - along * axis_x)**2 + (dy - along * axis_y)**2
-        profile = np.sqrt(np.maximum(0, 1 - dist_sq / radius**2))
+        radius_fraction = 1.0
+        cycle_fraction = rod.age_s / rod.cycle_s
+        if cycle_fraction > 0.6:
+            progress = (cycle_fraction - 0.6) / 0.4
+            waist = np.exp(-0.5 * (along / (0.6 * radius))**2)
+            # Keep a one-pixel half-width so the parent still has a sampled bridge.
+            radius_fraction = np.maximum(1 / radius, 1 - 0.82 * progress * waist)
+        profile = np.sqrt(np.maximum(0, radius_fraction**2 - dist_sq / radius**2))
         patch = depth[y0:y1, x0:x1]
         closer = profile > patch
         labels[y0:y1, x0:x1][closer] = rod.track_id
@@ -165,31 +183,16 @@ def _render(rods, frame, design, rng):
     return {"phase_contrast": image, "labels": labels}, rows
 
 
+@catalog_from_json(Path(__file__).with_name("catalog.json"))
 class CellLineageGenerator(TimeSeriesGenerator):
     name = "cell_lineage"
-    version = "0.1.0"
-    title = "Dividing microcolony"
-    description = (
-        "Follow growing rods through binary division in a 2D phase-contrast simulation. "
-        "Each cell has a persistent identity, an instance mask and a recorded parent."
-    )
+    version = "0.2.0"
     method_reference = "https://doi.org/10.1093/bioadv/vbac053"
     model_description = (
-        "Growing 2D capsules divide on seeded clocks, relax local contacts, and form a dark-core, "
-        "bright-halo image with camera noise. The optics are illustrative."
+        "Growing 2D rods relax local contacts and narrow at the midpoint before dividing on seeded "
+        "clocks. The growth, contacts, constriction, and dark-core, bright-halo optics are illustrative."
     )
     display_names = {"phase_contrast": "Phase contrast", "labels": "Cell identities"}
-    tags = ("Time-lapse", "Cell tracking", "Lineage", "Phase contrast")
-    thumbnail = "/gallery/cell_lineage.png"
-    thumbnail_alt = "Phase-contrast-like rods growing into a 2D microcolony."
-    quick_settings = (
-        {"path": "frames", "label": "Frames"},
-        {"path": "founders", "label": "Starting cells"},
-        {"path": "frame_interval_s", "label": "Frame interval (s)"},
-        {"path": "generation_time_s", "label": "Mean generation time (s)"},
-        {"path": "noise_sd", "label": "Camera noise (8-bit SD)"},
-        {"path": "seed", "label": "Random seed"},
-    )
     Design = CellLineageDesign
 
     def frames(self, design):

@@ -5,8 +5,11 @@ The free/bound scenario draws on the second AnDi Challenge (Muñoz-Gil et al.,
 AnDi 2.1.13 requires NumPy <=1.26.4 and the catalog uses NumPy >=2.
 """
 
+from pathlib import Path
+
 import numpy as np
 
+from synthdata.core.catalog import catalog_from_json
 from synthdata.generators.time_series import TimeSeriesGenerator
 from .design import ParticleTrackingDesign
 
@@ -69,13 +72,9 @@ def _spots(xy, size, sigma):
     return signal
 
 
+@catalog_from_json(Path(__file__).with_name("catalog.json"))
 class ParticleTrackingGenerator(TimeSeriesGenerator):
     name = "particle_tracking"
-    title = "Particle tracking"
-    description = "Track fluorescent particles that bind and move together in matched bright and dim movies."
-    tags = ("Microscopy", "Tracking", "Particles", "Time series", "Fluorescence")
-    thumbnail = "/gallery/particle_tracking.png"
-    thumbnail_alt = "Fluorescent point particles and their paths across successive frames."
     method_reference = "https://doi.org/10.1038/s41467-025-61949-x"
     model_description = (
         "A native two-dimensional Brownian simulation pairs nearby particles for shared motion, "
@@ -84,14 +83,6 @@ class ParticleTrackingGenerator(TimeSeriesGenerator):
     display_names = {"bright": "Bright signal", "dim": "Dim signal"}
     version = "0.1.0"
     Design = ParticleTrackingDesign
-    quick_settings = (
-        {"path": "particles", "label": "Particles"},
-        {"path": "frames", "label": "Frames"},
-        {"path": "free_diffusion_um2_s", "label": "Free diffusion (µm²/s)"},
-        {"path": "binding_probability", "label": "Binding chance per frame"},
-        {"path": "dim_peak_photons", "label": "Dim signal (peak photons)"},
-        {"path": "seed", "label": "Random seed"},
-    )
 
     def frames(self, design: ParticleTrackingDesign):
         streams = np.random.SeedSequence(design.seed).spawn(4)

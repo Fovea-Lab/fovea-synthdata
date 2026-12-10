@@ -1,0 +1,39 @@
+{
+  "title": "Holographic microscopy",
+  "description": "Generate inline holograms of moving colloids with known 3D trajectories, sizes and materials.",
+  "applications": [
+    "Particle characterization",
+    "Trajectory analysis"
+  ],
+  "tags": [
+    "Microscopy",
+    "Holography",
+    "3D",
+    "Tracking",
+    "Particles",
+    "Time series"
+  ],
+  "thumbnail": "/gallery/hologram.png",
+  "thumbnail_alt": "Interference fringes from silicone oil and protein aggregate models in a simulated hologram.",
+  "editor": {
+    "extension": "hologram",
+    "groups": [
+      {
+        "title": "Acquisition",
+        "fields": [
+          {"path": "frames", "label": "Frames", "quick": true},
+          {"path": "fps", "label": "Frames per second", "quick": true},
+          {"path": "seed", "label": "Random seed", "quick": true}
+        ]
+      },
+      {
+        "title": "Optics",
+        "fields": [
+          {"path": "width_px", "label": "Detector width (px)", "quick": true},
+          {"path": "field_width_um", "label": "Field width (µm)", "quick": true},
+          {"path": "depth_um", "label": "Chamber depth (µm)", "quick": true}
+        ]
+      }
+    ]
+  }
+}
