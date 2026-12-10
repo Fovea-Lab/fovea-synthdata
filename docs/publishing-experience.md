@@ -62,7 +62,12 @@ uv run --no-sync python scripts/check_gallery.py
 uv run --no-sync pnpm --dir web run test:gallery
 ```
 
-Build the existing wheel before running its installed-release check outside the checkout. Then use that wheel’s `synthdata` in `scripts/check_gallery.py --cli` to verify it reproduces the gallery example. The tag workflow checks the tag against the tested wheel’s metadata and uploads the tested distributions to PyPI. Publish the gallery after verifying the matching wheel is available, and keep the release gallery at a versioned URL so links retain their original meaning. [Distribution checks](../.github/workflows/check.yml) · [Publish workflow](../.github/workflows/publish.yml)
+1. Check that the tagged version matches `pyproject.toml`, `synthdata.__version__`, `CITATION.cff` and the README. Review the authors, upstream notices and method citations. Document any changed seeds, image outputs, dimensions and schemas.
+2. Run the installed-release check outside the checkout. CI constrains the wheel environment with `uv export --locked`, builds the gallery with that wheel, checks all archives, and reproduces the particle example with the installed CLI. Both required jobs must pass on the reviewed revision.
+3. Verify that the release tag can deploy to the `pypi` and `github-pages` environments. Review credentials, trusted publisher scope and repository access before granting anyone release responsibility. Create an annotated version tag on the merged commit. Never move an existing release tag.
+4. The tag workflow repeats the checks, verifies the wheel version, publishes the tested distributions to PyPI, then deploys the tested gallery through GitHub Pages. Check the PyPI metadata and compare the live gallery’s version, source commit and file hashes with the release. If hosting fails after package upload, retry the failed deployment job and leave the published package intact.
+
+[Distribution checks](../.github/workflows/check.yml) · [Publish workflow](../.github/workflows/publish.yml)
 
 The gallery’s install page gives both per-generator and complete wheel commands. The wheel build includes React, so users can start the installed app with `synthdata-api --host 127.0.0.1 --port 8000`. Import the downloaded JSON in its generator studio, or use `synthdata generate DESIGN.json -o OUTPUT --writer WRITER --workers 1`. The demo page displays the exact design filename and writer and includes a Python `sdk.generate` example. For an exact replay with the release lock, get the linked source revision and run `uv sync --locked --extra GENERATOR`. Compare `design_sha256` and the `files` map with the reference manifest. [Interface reference](interfaces.md)
 

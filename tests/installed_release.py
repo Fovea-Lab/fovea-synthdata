@@ -234,9 +234,11 @@ async def main():
             async with httpx.AsyncClient(base_url=url, timeout=90, trust_env=False) as http:
                 await verify_web_bundle(http)
                 async with stdio_client(server) as (read, write), ClientSession(read, write) as session:
-                    async with asyncio.timeout(300):
+                    async with asyncio.timeout(30):
                         await session.initialize()
-                        for name in sdk.list_generators():
+                    # A new generator must not consume an existing generator's time budget.
+                    for name in sdk.list_generators():
+                        async with asyncio.timeout(300):
                             await exercise(name, root, http, session)
 
 
