@@ -30,6 +30,9 @@
         "fields": [
           {"path": "generation.boundaries", "label": "Cell boundaries", "widget": "select"},
           {"path": "generation.contact_size_bias", "label": "Size bias at shared contacts (0–1)"},
+          {"path": "generation.layer_sweeps", "label": "Monolayer relaxation sweeps"},
+          {"path": "generation.layer_area_stiffness", "label": "Monolayer area stiffness"},
+          {"path": "generation.layer_junction_tension", "label": "Monolayer junction tension"},
           {"path": "generation.appearance", "label": "Fluorescence renderer", "widget": "select"},
           {"path": "generation.model_id", "label": "Model ID (learned only)"},
           {"path": "generation.appearance_strength", "label": "Learned appearance strength (0–1)"}

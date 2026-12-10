@@ -219,8 +219,11 @@ class Expectations(_M):
 
 
 class Generation(_M):
-    boundaries: Literal["independent", "shared_contact"] = "independent"
+    boundaries: Literal["independent", "shared_contact", "monolayer"] = "independent"
     contact_size_bias: float = Field(0.0, ge=0, le=1)
+    layer_sweeps: int = Field(36, ge=0, le=200)
+    layer_area_stiffness: float = Field(8.0, ge=0, allow_inf_nan=False)
+    layer_junction_tension: float = Field(1.0, ge=0, allow_inf_nan=False)
     appearance: Literal["procedural", "learned"] = "procedural"
     model_id: str = Field("", pattern=r"^(?:[A-Za-z0-9][A-Za-z0-9_-]{0,63})?$")
     model_sha256: str | None = Field(None, pattern=r"^[a-f0-9]{64}$")
@@ -272,6 +275,10 @@ class CellPlateDesign(_M):
             if c.side_effect is not None and c.side_effect.phenotype not in self.phenotypes:
                 raise ValueError(f"compounds.{name}.side_effect.phenotype: unknown phenotype "
                                  f"{c.side_effect.phenotype!r}; known: {sorted(self.phenotypes)}")
+            if self.generation.boundaries == "monolayer":
+                used = (c.phenotype, c.side_effect.phenotype if c.side_effect else None)
+                if any(self.phenotypes[key].multinucleate_add > 0 for key in used if key is not None):
+                    raise ValueError(f"compounds.{name}: monolayer mechanics requires one nucleus per cell")
         if any(c.role == "test" for c in self.compounds.values()) and not self.doses:
             raise ValueError("doses: test compounds need at least one dose")
         rows, cols = self.plate.grid()

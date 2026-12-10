@@ -98,6 +98,13 @@ def _inner_boundary(labels: np.ndarray) -> np.ndarray:
     return edge & (labels > 0)
 
 
+def conditioning_tensor(channels: dict[str, np.ndarray], nuclei: np.ndarray, cells: np.ndarray) -> np.ndarray:
+    """Build the versioned ONNX conditioning tensor used for fitting and inference."""
+    signal = np.stack(tuple(channels.values()), dtype=np.float32)
+    masks = np.stack((cells > 0, nuclei > 0, _inner_boundary(cells), _inner_boundary(nuclei)))
+    return np.concatenate((signal / (signal + CONDITIONING_SCALE), masks))[None, ...]
+
+
 def render_learned(settings: Generation, channels: dict[str, np.ndarray], nuclei: np.ndarray,
                    cells: np.ndarray, rng: np.random.Generator) -> dict[str, np.ndarray]:
     """Modulate each pre-optics channel on its procedural support with a bounded, learned gain."""
@@ -106,10 +113,8 @@ def render_learned(settings: Generation, channels: dict[str, np.ndarray], nuclei
     session = _session(path, digest)
     _check_model(session, settings.model_id, list(channels), cells.shape)
 
-    signal = np.stack(tuple(channels.values()), dtype=np.float32)
-    masks = np.stack((cells > 0, nuclei > 0, _inner_boundary(cells), _inner_boundary(nuclei)))
-    conditioning = np.concatenate((signal / (signal + CONDITIONING_SCALE), masks))[None, ...]
-    noise = rng.standard_normal((1, *signal.shape), dtype=np.float32)
+    conditioning = conditioning_tensor(channels, nuclei, cells)
+    noise = rng.standard_normal((1, len(channels), *cells.shape), dtype=np.float32)
     try:
         [gain] = session.run(["log_gain"], {"conditioning": conditioning, "noise": noise})
     except Exception as exc:

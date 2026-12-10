@@ -103,3 +103,48 @@ The project currently ships the inference interface. Supply an exported checkpoi
 Models can use a convolutional generator or a mask-conditioned diffusion sampler exported behind this interface. Train on aligned multichannel images and cell and nucleus labels. The model changes intensity within the procedural signal support. The simulated masks and phenotype assignments stay available as truth, and the built-in reference check can be used to measure whether the planted effects remain recoverable with a particular checkpoint. The resolved design pins the model's SHA-256, and SynthData checks the checkpoint and channel order before opening the dataset output.
 
 Recent papers cover complementary goals. [MorphGen](https://arxiv.org/abs/2510.01298) generates full-channel Cell Painting fields conditioned on cell type and perturbation. [Cascaded Diffusion Models for 2D and 3D Microscopy](https://arxiv.org/abs/2411.11515) uses instance masks to guide texture generation. [Biological Congruence](https://arxiv.org/abs/2611.01850) reports that a model can preserve density and confluency while producing inconsistent morphology across images and masks.
+
+## Run the confluent monolayer example
+
+Choose the **monolayer** preset in Studio or use the CLI. It contains two 160 × 160 DMSO fields with DNA and AGP. Each nonempty well is simulated as one confluent 2D layer. Each cell has one fixed nucleus, and the field edge is a fixed wall.
+
+```sh
+synthdata preset export cell_plate/monolayer -o monolayer.yaml
+synthdata generate monolayer.yaml -o out/monolayer --writer tiff
+synthdata check out/monolayer
+```
+
+The **Generation methods** controls expose relaxation sweeps, target-area stiffness and junction tension. Zero sweeps shows the initial seeded partition. The solver copies a site's neighboring cell label only when the move lowers the combined area and junction energy and preserves cell connectivity. It pins the nucleus pixels. Area targets are proportional to the squared sampled body diameters and normalized to fill the field. Positive tension charges each internal edge shared by two different cells. This is a square-lattice, downhill relaxation. The sweep count is a simulation budget, with no conversion to physical time. Coefficients are dimensionless and uncalibrated. The nuclear channel and cell markers are drawn through the resolved masks before the microscope and sensor layers.
+
+The cell table adds the target area as `layer_target_area_px2` alongside visible area and shared boundary length. The image truth table records initial and final energy, internal junction length and accepted moves for each field. In the bundled seed, well A01 has 16 connected cells and its energy falls from 43.65 to 33.65. Tests also check that nuclei stay with their parent cell and that DNA and AGP enrich at the annotated nuclei and junctions in saved TIFFs.
+
+### Fit the synthetic-only fluorescence example
+
+From the source checkout, install `onnx` and `onnxruntime` in the same environment as SynthData and run the fitter. It uses four generated training fields and one held-out generated field. A small convolution predicts synthetic log gain, and a seeded spatial noise term captures residual variation. The script fits from scratch and writes a new model file.
+
+```sh
+python -m pip install onnx onnxruntime
+python examples/fit_monolayer_appearance.py ./models/monolayer-synthetic.onnx
+export SYNTHDATA_CELL_MODELS="$PWD/models"
+```
+
+In the exported `monolayer.yaml`, add these settings under the existing `generation` block.
+
+```yaml
+  appearance: learned
+  model_id: monolayer-synthetic
+  appearance_strength: 0.8
+```
+
+```sh
+synthdata generate monolayer.yaml -o out/monolayer-learned --writer tiff
+synthdata check out/monolayer-learned
+```
+
+The fitter prints held-out log-gain RMSE and the result for zero gain. In the reference check they were 0.060 and 0.100, respectively. The fitted checkpoint changed the fluorescence arrays and preserved both instance masks exactly. These are synthetic integration checks. The example uses generated training targets and requires experimental microscopy data and calibration to establish realism or biological predictive value.
+
+### Method and asset provenance
+
+- The layer solver is an original bounded implementation inspired by Graner and Glazier’s 2D Cellular Potts model. The separation of mechanics and fluorescence follows the structure of the 3D workflow described by Bruch and colleagues. [Graner and Glazier, 1992](https://doi.org/10.1103/PhysRevLett.69.2013) · [Bruch et al., 2025](https://doi.org/10.1038/s42003-025-07469-2)
+- The upstream Cell Synthesis source is marked MIT, and the authors’ Zenodo data record is CC BY 4.0. The associated tissue-simulation repository has no visible standalone license. This example uses its own solver and SynthData-generated training fields. It imports no source, data, or weights from those projects. [Cell Synthesis code](https://github.com/bruchr/cell_synthesis) · [Tissue simulation pipeline](https://github.com/s-sauer/tissue-simulation-pipeline) · [Zenodo data rights](https://zenodo.org/records/11240362)
+- The example uses the ONNX Python package to export the fitted model and ONNX Runtime for inference. [ONNX](https://github.com/onnx/onnx) · [ONNX Runtime](https://github.com/microsoft/onnxruntime)

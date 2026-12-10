@@ -1,0 +1,38 @@
+# Bounded, fully confluent example with one nucleus per cell.
+generator: cell_plate
+seed: 2026
+plate:
+  format: {rows: 1, cols: 2}
+  plates: 1
+  sites_per_well: 1
+  image: {height: 160, width: 160, dtype: uint16, pixel_size_um: 0.65}
+  channels:
+    - {name: DNA, stain: Hoechst 33342, psf_sigma_px: 0.7}
+    - {name: AGP, stain: Phalloidin + WGA, psf_sigma_px: 0.7}
+generation:
+  boundaries: monolayer
+  layer_sweeps: 36
+  layer_area_stiffness: 8.0
+  layer_junction_tension: 1.0
+image_effects:
+  background: {dist: normal, mean: 180, sd: 5}
+  noise: {poisson: true, gaussian_sd: 8}
+base_cell:
+  count: {dist: fixed, value: 16}
+  overlap_fraction: 0.45
+  nucleus:
+    diameter: {dist: normal, mean: 13, sd: 1.2}
+    eccentricity: {dist: beta_mean, mean: 0.4, sd: 0.1}
+    lumpiness: {dist: fixed, value: 0.04}
+  body:
+    diameter: {dist: normal, mean: 38, sd: 5}
+    eccentricity: {dist: beta_mean, mean: 0.5, sd: 0.12}
+    lumpiness: {dist: fixed, value: 0.12}
+    nucleus_offset: {dist: fixed, value: 0.05}
+  channels:
+    DNA: {intensity: {dist: normal, mean: 3000, sd: 200}}
+    AGP: {intensity: {dist: normal, mean: 1800, sd: 120}}
+compounds:
+  DMSO: {role: negative_control}
+layout:
+  fixed: {A01: DMSO, A02: DMSO}
