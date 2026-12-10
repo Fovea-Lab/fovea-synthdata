@@ -1,6 +1,6 @@
 {
   "title": "Dividing microcolony",
-  "description": "Follow growing rods through binary division in a 2D phase-contrast simulation. Each cell has a persistent identity, an instance mask and a recorded parent.",
+  "description": "Watch growing rods pinch in the middle before splitting in a 2D phase-contrast simulation. A pinching cell keeps its identity until division gives each daughter a new ID.",
   "applications": [
     "Lineage tracing",
     "Trajectory analysis",
