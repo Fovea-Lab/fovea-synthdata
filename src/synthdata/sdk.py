@@ -17,6 +17,7 @@ if TYPE_CHECKING:
     from PIL import Image
     from synthdata.generators.cell_plate.check import Report as CellReport
     from synthdata.generators.confocal_beads.check import Report as ConfocalReport
+    from synthdata.generators.confocal_cell.check import Report as ConfocalCellReport
     from synthdata.generators.particle_plate.check import Report as ParticleReport
     from synthdata.report.build import ReportResult
 
@@ -176,7 +177,7 @@ def generate(
                             progress=progress, overwrite=overwrite)
 
 
-def check(dataset: str | Path, *, write: bool = True) -> CellReport | ConfocalReport | ParticleReport:
+def check(dataset: str | Path, *, write: bool = True) -> CellReport | ConfocalReport | ConfocalCellReport | ParticleReport:
     """Run the dataset generator's recoverability checks; inspect report.passed."""
     path = Path(dataset)
     gen = registry.get(read_manifest(path).generator)

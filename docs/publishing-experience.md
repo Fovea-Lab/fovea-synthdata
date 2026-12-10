@@ -11,6 +11,7 @@ The first public version is a static Fovea Lab gallery. Every generator has a sh
 | Particle tracking | Compare bright and dim views of the same particles and their true paths. | Bright and dim TYX TIFF stacks, track and binding truth CSV, and acquisition JSON |
 | Cell lineage | Watch phase contrast beside track-ID labels and a parent–daughter tree. | Phase-contrast TYX TIFF, label TIFF, observation and lineage CSVs, and acquisition JSON |
 | Confocal bead z-stack | Compare three projections on a common physical scale. | ZYX OME-TIFF, acquisition metadata and bead positions in micrometers |
+| Confocal single cell | Inspect F-actin and myosin II in XY and XZ. | Two-channel CZYX OME-TIFF, 3D labels, bundle centerlines and focus coordinates |
 | Holographic microscopy | Play short excerpts of the rendered inline hologram. | Raw uint16 TYX TIFF, calibration JSON, and per-frame 3D particle states CSV |
 
 The installed app and static build share a React catalog and the same Python registry. The build calls `sdk.catalog()`, reads writers and capabilities from `sdk.describe_generator()`, validates the same design JSON the CLI and API accept, and generates examples with the SDK. Plate tours show TIFFs already in their example. The movie renderers and static contact sheets use the example designs.
@@ -47,7 +48,7 @@ Each example includes a downloadable SHA-256 list for its ZIP, JSON design, and 
 
 ## Match the package release
 
-The [0.1.0 wheel](https://pypi.org/project/fovea-synthdata/0.1.0/#files) contains the two plate generators. Version 0.2.0 includes all six generators and the local Studio. The [public gallery](https://fovea-lab.github.io/fovea-synthdata/) serves the latest deployed release.
+The [0.1.0 wheel](https://pypi.org/project/fovea-synthdata/0.1.0/#files) contains the two plate generators. Version 0.2.0 includes all seven generators and the local Studio. The [public gallery](https://fovea-lab.github.io/fovea-synthdata/) serves the latest deployed release.
 
 The integration checkout coordinates package version, authorship metadata, CI, and release. Build and verify the wheel and gallery from the same clean revision and lockfile. The release build reads the matched version from package metadata and displays `fovea-synthdata[EXTRA]==VERSION` commands, a link to that PyPI release, and the source revision.
 

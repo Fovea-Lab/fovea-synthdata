@@ -156,6 +156,27 @@
       }
     ]
   },
+  "confocal_cell": {
+    "caption": "F-actin and myosin II projections in XY and XZ. Two foci that overlap in XY lie 3.44 µm apart in depth.",
+    "alt": "Green actin bundles and magenta myosin foci in a simulated cell, viewed from above and from the side.",
+    "references": [
+      {
+        "kind": "Biological reference",
+        "label": "Yamamoto, Ishibashi et al. (2025), Figure 3 and Video 4",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12387757/"
+      },
+      {
+        "kind": "Method inspiration",
+        "label": "microsim two-color cell tutorial",
+        "url": "https://talleylambert.com/microsim/tutorials/two-color-cell/"
+      },
+      {
+        "kind": "3D skeletonization",
+        "label": "Lee, Kashyap and Chu (1994)",
+        "url": "https://doi.org/10.1006/cgip.1994.1042"
+      }
+    ]
+  },
   "confocal_beads": {
     "caption": "XY, XZ and YZ maximum-intensity projections of the simulated stack on a common physical scale.",
     "alt": "Three bead projections showing a narrower lateral than axial optical response.",

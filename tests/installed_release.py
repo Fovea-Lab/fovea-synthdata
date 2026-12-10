@@ -40,7 +40,7 @@ def edit_design(design):
     if design["generator"] == "hologram":
         design.update(frames=3, width_px=32, height_px=24, sampling="pixel_size", pixel_size_um=.45)
         return
-    if design["generator"] in {"cell_lineage", "particle_tracking", "confocal_beads"}:
+    if design["generator"] in {"cell_lineage", "particle_tracking", "confocal_beads", "confocal_cell"}:
         return  # Their small presets are already compact.
     design["plate"]["sites_per_well"] = 1
     if design["generator"] == "particle_plate":
@@ -121,7 +121,7 @@ async def verify_web_bundle(http):
     for path in assets:
         assert (await http.get(path)).raise_for_status().content
     catalog = (await http.get("/catalog")).raise_for_status().json()
-    assert {row["name"] for row in catalog} >= {"cell_plate", "particle_plate", "cell_lineage", "particle_tracking", "confocal_beads", "hologram"}
+    assert {row["name"] for row in catalog} >= {"cell_plate", "particle_plate", "cell_lineage", "particle_tracking", "confocal_beads", "confocal_cell", "hologram"}
     for row in catalog:
         if row["thumbnail"]:
             thumbnail = (await http.get(row["thumbnail"])).raise_for_status()
@@ -147,10 +147,11 @@ async def exercise(name, root, http, session):
     design_file.write_text(yaml.safe_dump(design, sort_keys=False))
 
     sdk_out, cli_out = root / f"{name}-sdk", root / f"{name}-cli"
-    writer = sdk.describe_generator(name)["default_writer"] if name == "confocal_beads" else "tiff"
+    capabilities = sdk.describe_generator(name)
+    writer = capabilities["default_writer"] if name in {"confocal_beads", "confocal_cell"} else "tiff"
     expected = sdk.generate(design, sdk_out, writer=writer)
     cli("generate", design_file, "-o", cli_out, "--writer", writer, "--workers", "1")
-    checkable = "check" in sdk.describe_generator(name)["capabilities"]
+    checkable = "check" in capabilities["capabilities"]
     if checkable:
         assert sdk.check(sdk_out).passed
         cli("check", cli_out)
@@ -197,6 +198,9 @@ async def exercise(name, root, http, session):
     elif name == "confocal_beads":
         assert tiffs == ["images/beads.ome.tif"]
         truth = ["truth/beads.csv", "acquisition.json"]
+    elif name == "confocal_cell":
+        assert tiffs == ["images/cell.ome.tif", "truth/labels.ome.tif"]
+        truth = ["truth/actin_centerlines.csv", "truth/myosin_foci.csv", "acquisition.json"]
     elif name in {"cell_lineage", "particle_tracking"}:
         assert any(path.startswith("images/") for path in tiffs)
         truth = ["truth/tracks.csv", "acquisition.json"]

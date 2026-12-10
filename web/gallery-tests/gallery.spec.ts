@@ -75,7 +75,7 @@ test('registry entries render on mobile with motion under visitor control', asyn
   await page.emulateMedia({ reducedMotion: 'reduce' })
   const data = await snapshot(page)
   expect(data.catalog.map(entry => entry.name)).toEqual(expect.arrayContaining([
-    'cell_lineage', 'cell_plate', 'hologram', 'particle_plate', 'particle_tracking',
+    'cell_lineage', 'cell_plate', 'confocal_beads', 'confocal_cell', 'hologram', 'particle_plate', 'particle_tracking',
   ]))
   const apiRequests: string[] = []
   page.on('request', request => {
