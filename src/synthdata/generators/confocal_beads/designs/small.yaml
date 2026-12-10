@@ -1,0 +1,10 @@
+# Three fixed subresolution beads at different depths and subpixel positions.
+generator: confocal_beads
+seed: 29
+pixel_size_um: 0.08
+z_step_um: 0.15
+lateral_fwhm_um: 0.25
+axial_fwhm_um: 0.68
+focus_electrons: 2200
+background_electrons: 24
+read_noise_electrons: 2

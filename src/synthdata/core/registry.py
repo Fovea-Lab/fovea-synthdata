@@ -12,6 +12,7 @@ from pydantic import BaseModel
 from synthdata.core.catalog import read_catalog
 
 _BUILTINS: dict[str, str] = {
+    "confocal_beads": "synthdata.generators.confocal_beads:ConfocalBeadsGenerator",
     "hologram": "synthdata.generators.hologram:HologramGenerator",
     "cell_lineage": "synthdata.generators.cell_lineage:CellLineageGenerator",
     "particle_tracking": "synthdata.generators.particle_tracking:ParticleTrackingGenerator",

@@ -1,4 +1,4 @@
-"""Exercise the installed wheel with its five generator extras, API and MCP."""
+"""Exercise the installed wheel with its generator extras, API and MCP."""
 
 import asyncio
 import base64
@@ -39,8 +39,8 @@ def edit_design(design):
     if design["generator"] == "hologram":
         design.update(frames=3, width_px=32, height_px=24, sampling="pixel_size", pixel_size_um=.45)
         return
-    if design["generator"] in {"cell_lineage", "particle_tracking"}:
-        return  # Their small presets already generate short movies.
+    if design["generator"] in {"cell_lineage", "particle_tracking", "confocal_beads"}:
+        return  # Their small presets are already compact.
     design["plate"]["sites_per_well"] = 1
     if design["generator"] == "particle_plate":
         design["plate"]["format"] = {"rows": 2, "cols": 4}
@@ -120,7 +120,7 @@ async def verify_web_bundle(http):
     for path in assets:
         assert (await http.get(path)).raise_for_status().content
     catalog = (await http.get("/catalog")).raise_for_status().json()
-    assert {row["name"] for row in catalog} >= {"cell_plate", "particle_plate", "cell_lineage", "particle_tracking", "hologram"}
+    assert {row["name"] for row in catalog} >= {"cell_plate", "particle_plate", "cell_lineage", "particle_tracking", "confocal_beads", "hologram"}
     for row in catalog:
         if row["thumbnail"]:
             thumbnail = (await http.get(row["thumbnail"])).raise_for_status()
@@ -146,15 +146,16 @@ async def exercise(name, root, http, session):
     design_file.write_text(yaml.safe_dump(design, sort_keys=False))
 
     sdk_out, cli_out = root / f"{name}-sdk", root / f"{name}-cli"
-    expected = sdk.generate(design, sdk_out, writer="tiff")
-    cli("generate", design_file, "-o", cli_out, "--writer", "tiff", "--workers", "1")
+    writer = sdk.describe_generator(name)["default_writer"] if name == "confocal_beads" else "tiff"
+    expected = sdk.generate(design, sdk_out, writer=writer)
+    cli("generate", design_file, "-o", cli_out, "--writer", writer, "--workers", "1")
     checkable = "check" in sdk.describe_generator(name)["capabilities"]
     if checkable:
         assert sdk.check(sdk_out).passed
         cli("check", cli_out)
         assert json.loads((cli_out / "check/report.json").read_text())["passed"]
 
-    payload = {"design": design, "writer": "tiff"}
+    payload = {"design": design, "writer": writer}
     reply = await http.post("/runs", json=payload)
     assert reply.status_code == 202, reply.text
     http_path = f"/runs/{reply.json()['id']}"
@@ -178,7 +179,7 @@ async def exercise(name, root, http, session):
     manifests += [json.loads(await http_download("manifest.json")),
                   json.loads(await mcp_download(session, mcp_id, "manifest.json"))]
     for interface, manifest in zip(("SDK", "CLI", "HTTP", "MCP"), manifests, strict=True):
-        assert (manifest["generator"], manifest["writer"], manifest["seed"]) == (name, "tiff", design["seed"])
+        assert (manifest["generator"], manifest["writer"], manifest["seed"]) == (name, writer, design["seed"])
         assert manifest["synthdata_version"] == version("fovea-synthdata")
         assert manifest["design_sha256"] == expected.design_sha256
         assert manifest["extra"] == expected.extra, (name, interface, manifest["extra"], expected.extra)
@@ -192,6 +193,9 @@ async def exercise(name, root, http, session):
         assert (metadata["width"], metadata["height"], metadata["frames"]) == (32, 24, 3)
         assert metadata["pixel_size_um"] == .45
         truth = ["truth/particles.csv", "calibration.json"]
+    elif name == "confocal_beads":
+        assert tiffs == ["images/beads.ome.tif"]
+        truth = ["truth/beads.csv", "acquisition.json"]
     elif name in {"cell_lineage", "particle_tracking"}:
         assert any(path.startswith("images/") for path in tiffs)
         truth = ["truth/tracks.csv", "acquisition.json"]
@@ -221,7 +225,7 @@ async def main():
                 async with stdio_client(server) as (read, write), ClientSession(read, write) as session:
                     async with asyncio.timeout(300):
                         await session.initialize()
-                        for name in ("particle_plate", "cell_plate", "particle_tracking", "cell_lineage", "hologram"):
+                        for name in sdk.list_generators():
                             await exercise(name, root, http, session)
 
 

@@ -29,12 +29,12 @@ To test your own pipeline, pass it the TIFFs under `images/` and the well assign
 
 ## Choose a generator
 
-The catalog includes plate imaging, particle tracking, cell lineage, and inline holographic microscopy. From this checkout, use Node.js 22.12+ and pnpm 10 to build the UI, then start FastAPI with the generator extras installed.
+The catalog includes plate imaging, particle tracking, cell lineage, confocal bead z-stacks, and inline holographic microscopy. From this checkout, use Node.js 22.12+ and pnpm 10 to build the UI, then start FastAPI with the generator extras installed.
 
 ```sh
 pnpm --dir web install --frozen-lockfile
 pnpm --dir web run build
-uv run --extra api --extra particle_plate --extra cell_plate --extra particle_tracking --extra cell_lineage --extra hologram synthdata-api
+uv run --extra api --extra particle_plate --extra cell_plate --extra particle_tracking --extra cell_lineage --extra confocal_beads --extra hologram synthdata-api
 ```
 
 Browse by application, narrow the results by topic, or search for a measurement such as **counting** or **nuclei**. A generator can appear in several applications. Open one to start from a preset or import a design JSON file. For the particle experiment above, open **Particle plate**, choose **small**, change **Large-condition diameter (px)** to **24**, render a preview, select **tiff**, and generate the dataset. The run panel lets you check recovery and download individual files, including the manifest and masks. [Open the local catalog](http://127.0.0.1:8000/)
@@ -45,6 +45,7 @@ Browse by application, narrow the results by topic, or search for a measurement 
 | [Cell Painting plate](https://github.com/Fovea-Lab/fovea-synthdata/blob/main/docs/generators/cell-plate.md) | Multi-channel ingestion, nucleus-to-cell assignment, feature recovery and QC across compounds, doses and controls | Channel TIFFs, stacked TIFFs or OME-Zarr, paired cell and nucleus masks, acquisition metadata and truth tables |
 | [Particle tracking](docs/generators/particle-tracking.md) | Identity through binding, separation and reduced signal | Bright and dim TYX TIFF movies of identical paths, coordinates and binding partners |
 | [Cell lineage](docs/generators/cell-lineage.md) | Identity and parent–daughter assignment in a growing bacterial colony | Phase-contrast-style TYX TIFF, track-ID label stack, per-frame observations and lineage table |
+| [Confocal bead z-stack](docs/generators/confocal-beads.md) | 3D localization of subresolution calibration beads | Calibrated uint16 ZYX OME-TIFF, acquisition metadata and bead coordinates in µm |
 | [Holographic microscopy](docs/generators/hologram.md) | 3D localization, material discrimination and diffusion in calibrated colloid recordings | Raw uint16 hologram TIFF, public calibration and separate particle states for every frame |
 
 In the Cell Painting example, one field contains 16 cell bodies and 27 nuclei. The two mask panels color each nucleus by its parent cell, exposing what a one-nucleus-per-cell assumption would miss. [View the channels and masks](https://github.com/Fovea-Lab/fovea-synthdata/blob/main/docs/generators/cell-plate.md)
