@@ -38,6 +38,11 @@ for (const particle of [true, false]) {
     await expect(page.getByLabel('Starter preset')).toHaveValue(name + '/small')
     const numericField = page.getByLabel(particle ? 'Large-condition diameter (px)' : 'Mean nucleus diameter (px)')
     await numericField.fill('24')
+    if (!particle) {
+      await page.getByText('Generation methods', { exact: true }).click()
+      await page.getByLabel('Cell boundaries').selectOption({ label: 'shared_contact' })
+      await expect(page.getByLabel('Fluorescence renderer')).toBeVisible()
+    }
 
     // Reduce the fixture plate while preserving a real preset distribution and label writer.
     await page.getByText('Edit full design JSON', { exact: true }).click()
@@ -50,6 +55,7 @@ for (const particle of [true, false]) {
       design.layout = { kind: 'by_row', order: ['control', 'large'] }
       design.expectations = { reference: 'control', differs: { large: ['diameter'] } }
     } else {
+      expect(design.generation.boundaries).toBe('shared_contact')
       design.plate.format = { rows: 2, cols: 2 }
       design.compounds = { DMSO: design.compounds.DMSO }
       design.layout = { fixed: { A01: 'DMSO', A02: 'DMSO', B01: 'DMSO' }, blanks: 1 }

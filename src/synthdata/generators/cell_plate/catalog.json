@@ -26,6 +26,16 @@
         ]
       },
       {
+        "title": "Generation methods",
+        "fields": [
+          {"path": "generation.boundaries", "label": "Cell boundaries", "widget": "select"},
+          {"path": "generation.contact_size_bias", "label": "Size bias at shared contacts (0–1)"},
+          {"path": "generation.appearance", "label": "Fluorescence renderer", "widget": "select"},
+          {"path": "generation.model_id", "label": "Model ID (learned only)"},
+          {"path": "generation.appearance_strength", "label": "Learned appearance strength (0–1)"}
+        ]
+      },
+      {
         "title": "Image acquisition",
         "fields": [
           {"path": "plate.sites_per_well", "label": "Sites per well", "quick": true},

@@ -72,6 +72,10 @@ class CellPlateGenerator:
         from .render import render_site
 
         design = load_design(design)
+        if design.generation.appearance == "learned":
+            from .appearance import resolve_model
+
+            design = resolve_model(design)
         first: dict[str, WellSlot] = {}
         slots = assign(design)
         defects = assign_defects(design, slots)
@@ -113,6 +117,10 @@ class CellPlateGenerator:
         from .truth import write_truth
 
         design = load_design(design)
+        if design.generation.appearance == "learned":
+            from .appearance import resolve_model
+
+            design = resolve_model(design)
         out = Path(out)
         writer_name = writer or self.default_writer
         if writer_name not in self.writers:
