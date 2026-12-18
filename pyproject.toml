@@ -16,7 +16,7 @@ dependencies = ["numpy>=2.0", "pydantic>=2.7", "pyyaml>=6", "typer>=0.12"]
 Homepage = "https://fovea-lab.github.io/fovea-synthdata/"
 Repository = "https://github.com/Fovea-Lab/fovea-synthdata"
 Issues = "https://github.com/Fovea-Lab/fovea-synthdata/issues"
-Documentation = "https://github.com/Fovea-Lab/fovea-synthdata#readme"
+Documentation = "https://github.com/Fovea-Lab/fovea-synthdata/tree/main/docs"
 Citation = "https://github.com/Fovea-Lab/fovea-synthdata/blob/main/CITATION.cff"
 
 [project.optional-dependencies]

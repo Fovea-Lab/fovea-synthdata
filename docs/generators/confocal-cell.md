@@ -2,7 +2,7 @@
 
 # Confocal single cell
 
-Can an analysis trace the F-actin bundles in one spread cell and assign myosin II foci to the correct bundles in 3D? The preset contains a depth-separated bundle that crosses the basal network in an XY projection. Two myosin foci at that crossing are about 0.012 µm apart in XY and 3.44 µm apart in Z.
+Trace F-actin bundles in one spread cell and assign myosin II foci to the correct bundles in 3D. One bundle crosses the basal network in an XY projection. Two myosin foci at that crossing are about 0.012 µm apart in XY and 3.44 µm apart in Z.
 
 ![Simulated green F-actin, magenta myosin II and merged projections in XY and XZ](../../web/public/gallery/confocal_cell.png)
 
@@ -10,15 +10,17 @@ The preview shows maximum-intensity projections with display contrast applied. T
 
 ## Reproduce the example
 
-Run from a SynthData checkout with Python 3.12 or later.
-
 ```sh
-uv sync --locked --extra confocal_cell
-uv run --no-sync synthdata preset export confocal_cell/small -o cell.yaml
-uv run --no-sync synthdata preview cell.yaml -o cell-preview.png
-uv run --no-sync synthdata generate cell.yaml -o out/confocal-cell
-uv run --no-sync synthdata check out/confocal-cell
+python -m pip install 'fovea-synthdata[confocal_cell]'
+synthdata preset export confocal_cell/small -o cell.yaml
+synthdata preview cell.yaml -o cell-preview.png
+synthdata generate cell.yaml -o out/confocal-cell
+synthdata check out/confocal-cell
 ```
+
+In `cell.yaml`, lower `myosin_electrons_per_focus` to make foci dimmer or increase `myosin_axial_fwhm_um` to blur them in Z. Write each run to a new directory and compare the association scores.
+
+## Read the outputs
 
 | File | Contents |
 | --- | --- |
@@ -28,7 +30,7 @@ uv run --no-sync synthdata check out/confocal-cell
 | `truth/myosin_foci.csv` | The unblurred XYZ center in µm for each focus ID, with the associated bundle ID when present. A blank ID marks an intentionally unassigned focus. |
 | `acquisition.json`, `design.yaml`, `manifest.json` | Imaging and coordinate conventions, resolved settings, and reproducibility hashes. XYZ begins at the center of the first voxel. |
 
-The field is approximately 40 × 40 × 8 µm. The two raw image channels occupy 25 MiB before compression. The seed-37 dataset used about 9.5 MiB on disk before running the check. The CLI took about 3.5 s to generate it and 1.4 s to check it on the development Mac, including startup. [OME-TIFF specification](https://ome-model.readthedocs.io/en/stable/ome-tiff/specification.html)
+The field is approximately 40 × 40 × 8 µm. The two raw image channels occupy 25 MiB before compression. The seed-37 dataset used about 9.5 MiB on disk before running the check. [OME-TIFF specification](https://ome-model.readthedocs.io/en/stable/ome-tiff/specification.html)
 
 ## Independent recovery
 
@@ -53,3 +55,5 @@ A 1 µm Z shift of the myosin channel preserved the count of 23 foci and failed 
 ## Experimental validation still needed
 
 Measure the per-channel PSF across depth using dual-color fiducials, as well as channel registration, background, noise, and bleed-through on the target microscope. For biological validation, compare bundle lengths and orientations, focus density, and the distribution of focus-to-bundle distances in held-out, same-cell two-color stacks. The Allen stacks document structure appearance. A paired acquisition is needed to validate the associations. The reported errors above describe recovery from this simulated preset. [Confocal PSF quality-control protocol](https://doi.org/10.1038/nprot.2011.407) · [Same-cell reference images](https://pmc.ncbi.nlm.nih.gov/articles/PMC12387757/) · [Allen Cell downloads](https://www.allencell.org/data-downloading.html)
+
+[Documentation](../README.md) · [API reference](../interfaces.md)

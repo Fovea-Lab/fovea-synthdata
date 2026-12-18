@@ -2,7 +2,7 @@
 
 # Cell Painting plate
 
-Use `cell_plate` to exercise channel loading, cell and nucleus segmentation, per-well profiling and imaging QC on a plate with known answers. Each synthetic compound and dose changes selected rendering parameters. Compound identifiers, phenotype names and mechanism groups serve as labels for testing software.
+Use `cell_plate` to test channel loading, cell and nucleus segmentation, per-well profiling and image quality control (QC). Compound identifiers, phenotype names and mechanism groups are synthetic labels for testing software.
 
 ![DNA and AGP images and the matching nucleus and cell labels for the same field](../assets/cell-small.png)
 
@@ -10,10 +10,8 @@ Plate 01, well A04, site 1 from `cell_plate/small` contains **16 cells and 27 nu
 
 ## Generate and inspect
 
-From the repository root, install the generator into your active Python 3.12+ environment.
-
 ```sh
-python -m pip install '.[cell_plate]'
+python -m pip install 'fovea-synthdata[cell_plate]'
 synthdata preset export cell_plate/small -o cell-small.yaml
 synthdata generate cell-small.yaml -o out/cell-small --writer tiff
 synthdata check out/cell-small
@@ -21,7 +19,7 @@ synthdata check out/cell-small
 
 The shipped seed of **2026** produces 96 sites and 192 channel TIFFs. The placement algorithm fits 1,315 of 1,321 requested cells. It records the six unplaced cells in the manifest. The truth tables contain 1,392 nuclei. All eight blank wells have empty masks.
 
-To look up the parent of every nucleus in the illustrated field, filter to its plate, well and site before joining on object ID.
+To count nuclei per cell in the illustrated field, filter by plate, well and site before grouping on `cell_id`.
 
 ```python
 import pandas as pd
@@ -39,6 +37,7 @@ The reference segmenter recovered a median count of 18.5 cells per site across t
 | Preset | Plate and channels | Intended use |
 | --- | --- | --- |
 | `small` | 96 wells, one 384 × 384 field per well, DNA and AGP | A quick end-to-end test of ingestion, segmentation and QC. |
+| [`monolayer`](#run-the-confluent-monolayer-example) | Two confluent 160 × 160 fields, DNA and AGP | Compare fluorescence models with fixed cell boundaries. |
 | `default` | 96 wells, two 1024 × 1024 fields per well, DNA, ER, RNA, AGP and Mito | Evaluate a five-channel pipeline on a separate evaluation design. |
 | `tuning` | Same five-channel plate layout, one site per well, seed 4242 | Select segmentation or profiling parameters before running `default`. |
 | `moa_small` | Two 96-well plates, one 512 × 512 field per well, five channels | Test wiring for multi-plate grouping, TIFF stacks and mechanism labels. |
@@ -70,7 +69,7 @@ Open **Generation methods** in the Cell Painting editor. The same controls are a
 
 | Setting | Values and effect |
 | --- | --- |
-| `boundaries` | `independent` preserves the existing procedural fields. `shared_contact` resolves competing pixels before drawing the fluorescence, so neighboring cell bodies meet at a common interface. |
+| `boundaries` | `independent` draws each cell separately. `shared_contact` resolves competing pixels before drawing fluorescence. [`monolayer`](#run-the-confluent-monolayer-example) fills the field with connected cells. |
 | `contact_size_bias` | In shared-contact mode, 0 splits competing pixels by distance to the cell centers. Moving toward 1 gives larger target cells more of the contested area. Nuclei keep their parent in both cases. |
 | `appearance` | `procedural` draws the existing marker patterns. `learned` passes those channels and the simulated masks through a locally installed ONNX model before applying the microscope and sensor settings. |
 | `model_id` and `appearance_strength` | Select a registered model and set its influence from 0 to 1. At 0 the procedural intensities are retained. |
@@ -148,3 +147,5 @@ The fitter prints held-out log-gain RMSE and the result for zero gain. In the re
 - The layer solver is an original bounded implementation inspired by Graner and Glazier’s 2D Cellular Potts model. The separation of mechanics and fluorescence follows the structure of the 3D workflow described by Bruch and colleagues. [Graner and Glazier, 1992](https://doi.org/10.1103/PhysRevLett.69.2013) · [Bruch et al., 2025](https://doi.org/10.1038/s42003-025-07469-2)
 - The upstream Cell Synthesis source is marked MIT, and the authors’ Zenodo data record is CC BY 4.0. The associated tissue-simulation repository has no visible standalone license. This example uses its own solver and SynthData-generated training fields. It imports no source, data, or weights from those projects. [Cell Synthesis code](https://github.com/bruchr/cell_synthesis) · [Tissue simulation pipeline](https://github.com/s-sauer/tissue-simulation-pipeline) · [Zenodo data rights](https://zenodo.org/records/11240362)
 - The example uses the ONNX Python package to export the fitted model and ONNX Runtime for inference. [ONNX](https://github.com/onnx/onnx) · [ONNX Runtime](https://github.com/microsoft/onnxruntime)
+
+[Documentation](../README.md) · [API reference](../interfaces.md)

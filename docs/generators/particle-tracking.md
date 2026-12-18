@@ -2,11 +2,21 @@
 
 # Particle tracking
 
-Render the same fluorescent particles under two signal levels. The particles diffuse inside a reflecting field. Nearby particles can bind and move together, then separate. Independent random streams govern motion and photon noise. Editing the dim exposure leaves the true paths and bright exposure reproducible.
+Test whether a tracker preserves particle identities when the signal fades. The generator renders the same paths in a bright movie and a dim one. Nearby particles can bind, move together and separate.
 
 ![A simulated fluorescence field beside the recent paths of its particles](../../web/public/gallery/particle_tracking.png)
 
-Start with `particle_tracking/small`. In the catalog, choose **Render preview** to play the two exposures alongside the known paths. Reduce the dim peak signal and render again. With the bundled small design (seed 7), 12 identities are observed over 24 frames and the truth file has 288 rows. Positions are in pixels, frame numbering starts at zero, and the acquisition file gives seconds per frame and micrometers per pixel.
+## Generate and inspect
+
+```sh
+python -m pip install 'fovea-synthdata[particle_tracking]'
+synthdata preset export particle_tracking/small -o tracking.yaml
+synthdata generate tracking.yaml -o out/tracking
+```
+
+The small preset (seed 7) produces 24 frames with 12 particles per frame and 288 observations. In [Studio](../studio.md), choose **Render time-lapse** to see the two exposures alongside the known paths.
+
+## Read the outputs
 
 | File | Contents |
 | --- | --- |
@@ -14,6 +24,12 @@ Start with `particle_tracking/small`. In the catalog, choose **Render preview** 
 | `truth/tracks.csv` | Frame, elapsed seconds, ID, x/y coordinates, binding state and partner ID |
 | `acquisition.json`, `design.yaml`, `manifest.json` | Calibration, method reference, resolved settings, versions and file checksums |
 
-This native Python generator uses a two-state Brownian model inspired by the second AnDi Challenge. Each bound pair translates together. Gaussian spots and Poisson sampling model the observations. The AnDi package independently publishes a broader collection of diffusion models and a DeepTrack tutorial for rendering them. [Methods paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC12283970/) · [AnDi generator](https://github.com/AnDiChallenge/andi_datasets) · [Video tutorial](https://andichallenge.github.io/andi_datasets/tutorials/creating_videos_phenom.html)
+Run your tracker on each movie separately. Match predictions to `truth/tracks.csv` by frame and position, then compare missed detections and identity switches. Frame indices start at zero. Coordinates are in pixels, and `acquisition.json` gives seconds per frame and micrometers per pixel.
 
-Python callers can use `sdk.load_preset("particle_tracking/small")`, `sdk.preview_animation(design)` and `sdk.generate(design, output_dir)`. The HTTP equivalents are `GET /generators/particle_tracking/presets/small`, `POST /preview/animation` and `POST /runs`. For each POST, put the design object in the JSON field `design`. Poll `GET /runs/{id}` and download the listed files when the status is `succeeded`.
+## Vary the signal or motion
+
+Lower `dim_peak_photons` in `tracking.yaml` and generate into a new directory. With the same seed, the bright movie and particle paths stay fixed. Adjust `binding_radius_um`, `binding_probability` and `unbinding_probability` to change how often particles move together. The probabilities apply per frame.
+
+The [motion model](../methods.md#particle-tracking) uses Brownian motion with reflecting boundaries, inspired by the second AnDi Challenge. Gaussian spots and Poisson sampling simulate the observations. [Methods paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC12283970/) · [AnDi generator](https://github.com/AnDiChallenge/andi_datasets) · [Video tutorial](https://andichallenge.github.io/andi_datasets/tutorials/creating_videos_phenom.html)
+
+[Documentation](../README.md) · [API reference](../interfaces.md)

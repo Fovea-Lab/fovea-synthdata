@@ -2,13 +2,23 @@
 
 # Cell lineage
 
-Generate a time series of a bacterial microcolony. Rod-shaped cells elongate and displace their neighbors. In the last 40% of its cycle, each cell gradually pinches at the midpoint and keeps its ID. At division the parent track ends and each daughter gets a new ID. The preview pairs phase-contrast-style imagery with colored ID masks and the growing family tree.
+Use **Dividing microcolony** to test cell tracking and parent–daughter assignment. Each rod-shaped cell keeps its ID as it grows and pinches at the midpoint. At division the parent track ends and each daughter gets a new ID. The preview pairs simulated phase contrast with colored ID masks and the growing family tree.
 
 ![A generated microcolony beside its parent–daughter branches](../../web/public/gallery/cell_lineage.png)
 
-Start with `cell_lineage/small` and choose **Render time-lapse**. Its bundled seed produces 16 frames, one founder and three binary divisions. Four cells remain at the end. The truth files contain seven distinct IDs and 35 observations. Increasing camera noise changes the apparent cell boundaries while preserving the lineage.
+## Generate and inspect
 
-Choose `cell_lineage/large` to follow one founder through 15 divisions to 16 cells. It captures 112 frames spaced 125 seconds apart, with a 48 µm field of view at the same pixel spacing as `small`.
+```sh
+python -m pip install 'fovea-synthdata[cell_lineage]'
+synthdata preset export cell_lineage/small -o lineage.yaml
+synthdata generate lineage.yaml -o out/lineage
+```
+
+The small preset (seed 1) follows one founder through three divisions over 16 frames. Four cells remain at the end, with seven distinct IDs and 35 observations across the movie. In [Studio](../studio.md), choose **Render time-lapse** to preview the divisions.
+
+Increase `noise_sd` in `lineage.yaml` to obscure cell boundaries while preserving the lineage. For a longer test, `cell_lineage/large` follows 15 divisions to 16 cells. Its 112 frames are spaced 125 seconds apart, with a 48 µm field of view at the same pixel spacing as `small`.
+
+## Read the outputs
 
 | File | Contents |
 | --- | --- |
@@ -17,6 +27,8 @@ Choose `cell_lineage/large` to follow one founder through 15 divisions to 16 cel
 | `truth/tracks.csv` | One row per observed cell and frame, including ID, parent, x/y, elapsed seconds, generation, length, body width and angle |
 | `truth/lineage.csv` | One row per track, with its parent and inclusive first and last frames. A founder's parent is empty. |
 | `acquisition.json`, `design.yaml`, `manifest.json` | Pixel spacing, frame interval, model reference, settings and file checksums |
+
+Give the tracker only the movie, pixel spacing and frame interval. Compare its segmentation with the label stack and score parent–daughter assignments against `truth/lineage.csv`.
 
 ## Biophysical model and its limits
 
@@ -29,4 +41,4 @@ The exported pixel spacing and frame interval define the synthetic space and tim
 
 CellSium inspired the agent-based ground-truth workflow. SynthData implements its own growth, contact, and image formation. Its phase-contrast-style signal uses two Gaussian blurs and additive camera-like noise. [Sachs et al. (2022), approach and methods](https://academic.oup.com/bioinformaticsadvances/article/2/1/vbac053/6654585), [CellSium upstream code](https://github.com/modsim/CellSium).
 
-The SDK accepts `sdk.load_preset("cell_lineage/small")`. For HTTP, fetch `GET /generators/cell_lineage/presets/small`, then send the design under the JSON key `design` to `POST /preview/animation` or `POST /runs`. Feed the movie and its pixel spacing and frame interval to a tracker, then use the masks and lineage table to score its predictions.
+[Documentation](../README.md) · [API reference](../interfaces.md)
