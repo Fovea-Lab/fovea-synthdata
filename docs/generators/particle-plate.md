@@ -12,7 +12,7 @@ These are complete fields from `particle_plate/small`, seed 7, plate 01, site 1.
 
 ## Generate and inspect
 
-If you finished the [quickstart](../../README.md#quickstart), you already have this dataset.
+If you finished [Getting started](../getting-started.md), you already have this dataset.
 
 ```sh
 python -m pip install 'fovea-synthdata[particle_plate]'

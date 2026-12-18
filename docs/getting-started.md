@@ -18,7 +18,7 @@ On Windows, activate the environment with `.venv\Scripts\Activate.ps1` in PowerS
 
 ## Generate and check a plate
 
-Run these commands in a fresh directory. If you already ran the [README quickstart](../README.md#quickstart), skip to the [results](#read-the-results).
+Run these commands in a fresh directory.
 
 ```sh
 synthdata preset export particle_plate/small -o particles.yaml
@@ -34,7 +34,7 @@ Open `out/particles/check/report.md`. The reference analysis estimates a median 
 
 To evaluate your own pipeline, give it the TIFFs in `out/particles/images/` and the well assignments in `out/particles/platemap.csv`. Save its predictions before comparing them with the instance masks in `masks/` and the measurements in `truth/`.
 
-For example, use Python to look up the expected counts for the two fields on the [project homepage](../README.md).
+For example, use Python to look up the expected counts for the two fields in the [particle plate guide](generators/particle-plate.md).
 
 ```python
 import pandas as pd
