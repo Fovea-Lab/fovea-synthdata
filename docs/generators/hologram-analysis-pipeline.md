@@ -1,6 +1,8 @@
 > **AI authorship:** Created by OpenAI Codex. **Model:** the exact runtime model identifier was not exposed to the assistant.
 
-# Measure particles in holograms on the platform
+# Analysis plan for simulated holograms
+
+This design note describes a proposed analysis workflow for [holographic microscopy](hologram.md). SynthData provides the recording, calibration and ground truth. Detection, tracking and evaluation run in a separate analysis pipeline.
 
 Build an offline analysis pipeline that takes a generated camera recording and its public calibration. It should work on a single exposure and on a movie. A second, optional evaluation pipeline compares the saved estimates with the simulator's particle states. The same measurement pipeline can later accept a calibrated microscope recording.
 

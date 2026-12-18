@@ -2,31 +2,47 @@
 
 # Confocal bead z-stack
 
-Can a pipeline find three isolated fluorescent beads and report their centers in physical 3D coordinates? This is a baseline for testing stack ingestion, axis order, anisotropic voxel spacing and subpixel localization.
+Locate three isolated fluorescent beads in a z-stack. Use their known 3D coordinates to test axis order, unequal voxel spacing and subpixel localization.
 
 ![Simulated XY, XZ and YZ maximum intensity projections on a common physical scale](../../web/public/gallery/confocal_beads.png)
 
 ## Reproduce the example
 
-From a SynthData checkout with Python 3.12 or later:
-
 ```sh
-uv sync --locked --extra confocal_beads
-uv run --no-sync synthdata preset export confocal_beads/small -o beads.yaml
-uv run --no-sync synthdata preview beads.yaml -o beads-preview.png
-uv run --no-sync synthdata generate beads.yaml -o out/confocal
-uv run --no-sync synthdata check out/confocal
+python -m pip install 'fovea-synthdata[confocal_beads]'
+synthdata preset export confocal_beads/small -o beads.yaml
+synthdata preview beads.yaml -o beads-preview.png
+synthdata generate beads.yaml -o out/confocal
+synthdata check out/confocal
 ```
 
-Use `images/beads.ome.tif` as the analysis input. It is a single-channel, uint16 `ZYX` volume of 25 × 64 × 64 samples. OME metadata carries 0.08 µm lateral sampling and 0.15 µm between focal planes. XYZ coordinates start at the center of the first sample and increase right, down and along plane order. `acquisition.json` records the coordinate and intensity conventions. `truth/beads.csv` contains the answer key with the bead IDs and XYZ centers in µm. [OME-TIFF specification](https://ome-model.readthedocs.io/en/stable/ome-tiff/specification.html)
+In `beads.yaml`, adjust `pixel_size_um` and `z_step_um` to change sampling. Change `lateral_fwhm_um` and `axial_fwhm_um` to vary the blur. The bead centers and array dimensions stay fixed.
 
-The three stationary, inert bead surrogates are infinitesimal emitters. The effective confocal point spread function (PSF) is a separable Gaussian with default lateral and axial full widths at half maximum of 0.25 and 0.68 µm. The renderer integrates it over each lateral raster pixel and evaluates it at the axial focus positions. It draws Poisson counts for the combined signal and background, adds Gaussian read noise and digitizes at one count per electron. The preset holds bead coordinates and stack dimensions fixed. Its editable settings cover sampling, PSF widths, signal, noise and seed.
+## Read the outputs
 
-The recovery check thresholds the written stack using a robust background estimate, finds connected components and measures their intensity-weighted centers using OME spacing. It then reads the truth CSV and assigns detections to beads by 3D distance. At seed 29, it found **3 of 3** within **0.15 µm**, with **0.0073 µm 3D RMSE**. Bead 2 was at `(2.657, 1.456, 1.266)` µm and recovered at approximately `(2.652, 1.459, 1.259)` µm. A five-pixel lateral shift preserved the count and failed localization. The raw pixel payload is 200 KiB. One CLI generation took about 0.4 s on the development Mac, including Python startup.
+| File | Contents |
+| --- | --- |
+| `images/beads.ome.tif` | One uint16 `ZYX` volume of 25 × 64 × 64 samples. The preset uses 0.08 µm lateral sampling and 0.15 µm between focal planes. |
+| `truth/beads.csv` | Bead IDs and XYZ centers in µm. |
+| `acquisition.json`, `design.yaml`, `manifest.json` | Coordinate and intensity conventions, resolved settings and checksums. |
 
-Those are simulated recovery results for three bright, isolated spots. The preset uses assumed PSF widths and a spatially uniform background. It omits finite bead diameter, pinhole effects, aberrations, and depth-dependent attenuation. A higher-fidelity follow-up can use measured confocal bead responses to fit the PSF and test it on separate experimental bead stacks, comparing lateral and axial FWHM, asymmetry and residuals across field positions and depths. [QUAREP-LiMi confocal quality-control protocol](https://eprints.gla.ac.uk/342725/) · [Ruan et al. experimental confocal and PSF files](https://datadryad.org/dataset/doi:10.5061/dryad.kh18932g4)
+Use the [OME-TIFF](https://ome-model.readthedocs.io/en/stable/ome-tiff/specification.html) as the analysis input. XYZ starts at the center of the first sample and increases right, down and along plane order.
 
-## Compare the next modalities
+## Interpret the check
+
+The reference check thresholds the stack, finds connected components and measures their intensity-weighted centers using OME spacing. It then matches detections to the truth CSV by 3D distance. With seed 29, it found **3 of 3** beads within **0.15 µm**, with **0.0073 µm 3D RMSE**. It recovered bead 2 at approximately `(2.652, 1.459, 1.259)` µm against a true center of `(2.657, 1.456, 1.266)` µm. A five-pixel lateral shift preserved the count and failed localization.
+
+## Model assumptions
+
+The three beads are stationary point emitters. The effective confocal point spread function (PSF) is a separable Gaussian with default lateral and axial full widths at half maximum of 0.25 and 0.68 µm. The renderer integrates it over each lateral raster pixel and evaluates it at the focal planes. It draws Poisson counts for the combined signal and background, adds Gaussian read noise and digitizes at one count per electron.
+
+The preset assumes a uniform background and omits finite bead diameter, pinhole effects, aberrations and depth-dependent attenuation. For experimental calibration, fit the PSF to measured bead responses and compare widths, asymmetry and residuals on separate stacks across the field and at different depths. [QUAREP-LiMi confocal quality-control protocol](https://eprints.gla.ac.uk/342725/) · [Ruan et al. experimental confocal and PSF files](https://datadryad.org/dataset/doi:10.5061/dryad.kh18932g4)
+
+<a name="compare-the-next-modalities"></a>
+<details>
+<summary>Compare storage needs and experimental references for other imaging methods</summary>
+
+This generator produces confocal stacks. Light-sheet and single-molecule examples below are comparisons only.
 
 | Modality | Analysis problem and synthetic truth | Compute and storage for an illustrative uint16 case | Public experimental reference |
 | --- | --- | --- | --- |
@@ -35,3 +51,7 @@ Those are simulated recovery results for three bright, isolated spots. The prese
 | 3D single-molecule localization (SMLM) | Recover individual emitter events in an astigmatic fluorescence movie. Record emitting frames, emitter IDs, XYZ and signal per event. Score detection and lateral and axial localization error across event densities. | **156 MiB**, 5,000 frames at 128 × 128 pixels. Blinking simulation and depth-dependent PSF stamping add work with each active emitter. Fitting becomes harder as spots overlap. | uiPSF publishes astigmatic bead calibration stacks and a subset of raw movie frames under CC BY 4.0. The EPFL challenge provides a separate benchmark with simulated emitter truth and experimentally derived PSFs. [uiPSF data](https://zenodo.org/records/10824517) · [Sage et al. SMLM benchmark](https://pmc.ncbi.nlm.nih.gov/articles/PMC6684258/) |
 
 Sizes cover only raw pixels. Experimental references supply measured optical responses or observations. The confocal demonstration used no downloaded reference images.
+
+</details>
+
+[Documentation](../README.md) · [API reference](../interfaces.md)

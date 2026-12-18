@@ -12,16 +12,16 @@ These are complete fields from `particle_plate/small`, seed 7, plate 01, site 1.
 
 ## Generate and inspect
 
-Install the `particle_plate` extra from the repository root. These commands export the editable design, render a TIFF dataset and check the result.
+If you finished [Getting started](../getting-started.md), you already have this dataset.
 
 ```sh
-python -m pip install '.[particle_plate]'
-synthdata preset export particle_plate/small -o particle-small.yaml
-synthdata generate particle-small.yaml -o out/particle-small --writer tiff
-synthdata check out/particle-small
+python -m pip install 'fovea-synthdata[particle_plate]'
+synthdata preset export particle_plate/small -o particles.yaml
+synthdata generate particles.yaml -o out/particles --writer tiff
+synthdata check out/particles
 ```
 
-For this run, the table below compares two ways of measuring diameter. The truth column takes the median over all particle diameters sampled for that condition. The image column comes from the reference pipeline, which thresholds the images, measures segmented objects, and takes the median of the four well medians.
+The sampled diameter is the median across all particles in each condition. The reference pipeline thresholds the images, measures segmented objects and takes the median of the four well medians.
 
 | Condition | Sampled diameter, px | Diameter estimated from images, px |
 | --- | ---: | ---: |
@@ -29,6 +29,20 @@ For this run, the table below compares two ways of measuring diameter. The truth
 | Large | 19.57 | 20.00 |
 
 The full run wrote 1,123 particles across 64 images. Of those, 843 were eligible for the mask-fidelity check after excluding clipped or touching particles. All 843 matched a mask label. Median absolute diameter error on those masks was 0.057 pixels. See `check/report.md` for the tolerances and `check/report.json` for the machine-readable results.
+
+## Change the particle diameter
+
+In `particles.yaml`, change `conditions.large.diameter.mean` from `20` to `24`. Keep the seed and all other settings fixed. Write the larger particles to a new directory so you can compare both runs.
+
+```sh
+synthdata preview particles.yaml -o larger-particles.png
+synthdata generate particles.yaml -o out/larger-particles --writer tiff
+synthdata check out/larger-particles
+```
+
+![Images and instance masks for the same field with mean diameters of 20 and 24 pixels](../assets/particle-diameter.png)
+
+Well C01, site 1 shows the same 16 particles at the same display contrast. Across the large-particle wells, the sampled median rises from **19.57 to 23.57 px**. The reference pipeline measures a change from **20.00 to 23.82 px**.
 
 ## Set up a test
 
@@ -56,4 +70,6 @@ Omit `--writer tiff` to use the default `ome_zarr` writer. It emits one OME-Zarr
 
 ## Interpret the check
 
-The hard mask represents the ellipse boundary. Soft edges, overlap, finite pixel size and background noise can shift measurements taken from intensities. The reference check measures mask fidelity separately from recovery of the planted effects in the images. A fresh random seed can change a statistical check, especially with the four replicate wells in `small`. To review distributions, effect sizes and clustering across wells, install the `report` extra and run `synthdata report out/particle-small` to produce an offline HTML report.
+The hard mask represents the ellipse boundary. Soft edges, overlap, finite pixel size and background noise can shift measurements taken from intensities. The reference check measures mask fidelity separately from recovery of the planted effects in the images. A fresh random seed can change a statistical check, especially with the four replicate wells in `small`. To review distributions, effect sizes and clustering across wells, install the `report` extra and run `synthdata report out/particles` to produce an offline HTML report.
+
+[Documentation](../README.md) · [API reference](../interfaces.md)

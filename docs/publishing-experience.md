@@ -2,7 +2,7 @@
 
 # Publish the SynthData gallery
 
-The first public version is a static Fovea Lab gallery. Every generator has a shareable preview, a small dataset with ground truth, and the design JSON used to build it. Visitors can reproduce or edit that design in the CLI, Python SDK, or installed browser app. Cite Fovea SynthData with Mehdi Molaei as first author and include the gallery’s package version and source revision.
+The [public gallery](https://fovea-lab.github.io/fovea-synthdata/) serves static files on GitHub Pages. Every generator has a shareable preview, a small dataset with ground truth, and the design JSON used to build it. Visitors can reproduce or edit that design in the CLI, Python SDK, or installed browser app. Cite Fovea SynthData with Mehdi Molaei as first author and include the gallery’s package version and source revision.
 
 | Generator | Browser preview | Example files |
 | --- | --- | --- |
@@ -18,7 +18,7 @@ The installed app and static build share a React catalog and the same Python reg
 
 ## Build and review
 
-Use Python 3.12 or later, Node.js 22.12 or later, and the pnpm version recorded in `web/package.json`. From the checkout root:
+Use Python 3.12 or later, Node.js 22.12 or later, and the pnpm version recorded in `web/package.json`. Run these commands from the checkout root.
 
 ```sh
 pnpm --dir web install --frozen-lockfile
@@ -62,7 +62,7 @@ uv run --no-sync python scripts/check_gallery.py
 uv run --no-sync pnpm --dir web run test:gallery
 ```
 
-1. Check that the tagged version matches `pyproject.toml`, `synthdata.__version__`, `CITATION.cff` and the README. Review the authors, upstream notices and method citations. Document any changed seeds, image outputs, dimensions and schemas.
+1. Check that the tagged version matches `pyproject.toml`, `synthdata.__version__`, `CITATION.cff` and the [software citation](README.md#methods-and-citation). Verify the [README quickstart](../README.md#quickstart) with the built wheel. Review the authors, upstream notices and method citations. Document any changed seeds, image outputs, dimensions and schemas.
 2. Run the installed-release check outside the checkout. CI constrains the wheel environment with `uv export --locked`, builds the gallery with that wheel, checks all archives, and reproduces the particle example with the installed CLI. Both required jobs must pass on the reviewed revision.
 3. Verify that the release tag can deploy to the `pypi` and `github-pages` environments. Review credentials, trusted publisher scope and repository access before granting anyone release responsibility. Create an annotated version tag on the merged commit. Never move an existing release tag.
 4. The tag workflow repeats the checks, verifies the wheel version, publishes the tested distributions to PyPI, then deploys the tested gallery through GitHub Pages. Check the PyPI metadata and compare the live gallery’s version, source commit and file hashes with the release. If hosting fails after package upload, retry the failed deployment job and leave the published package intact.
@@ -86,6 +86,6 @@ Shared scientific and data code is used through dependency APIs. The build and g
 | Storage | Cache versioned public assets and archives | Bounded scratch space, private object storage, signed downloads and expiration |
 | Usage limits | Build-time size checks and delivery bandwidth | Per-user quotas, global concurrency and spend caps, request and output limits, job timeouts and retention |
 
-Static hosting fits this release. GitHub Pages is a candidate for the open-source reference gallery. Its published site limit is 1 GB and its soft bandwidth limit is 100 GB per month. Move larger archives to a dedicated download origin if needed. [GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits)
+Check the GitHub Pages size and bandwidth limits before adding large examples. Move larger archives to a dedicated download origin if needed. [GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits)
 
 FastAPI’s current process uses a local output root, an in-memory queue, and one rendering thread. A hosted pilot would enforce owner access to status and downloads, restrict admission to small presets, budget work from combined design dimensions, and use expiring object storage. Measure render time, peak memory, and output size to set quotas. [Signed download example](https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html) · [Lifecycle example](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lifecycle-mgmt.html)
